@@ -7,7 +7,8 @@ import viteLogo from "/vite.svg"
 import "./App.css"
 import axios from "axios"
 import Login from "./pages/LoginPage/login"
-import Register from "./pages/Register/register"
+import RegisterUser from "./pages/RegisterUser/registerUser"
+import NewObject from "./pages/NewObject/newObject"
 
 function App() {
   const [count, setCount] = useState(0)
@@ -15,10 +16,15 @@ function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false)
 
   const fetchAPI = async () => {
-    const response = await axios.get("http://localhost:8080/api")
-    setArray(response.data.fruits)
-    console.log(response.data.fruits)
-  }
+    try {
+      const response = await axios.get("http://localhost:8080/api/categories"); // Updated route
+      setArray(response.data);
+      console.log(response.data);
+    } catch (error) {
+      console.error("Error fetching data:", error);
+    }
+  };
+  
 
   useEffect(() => {
     fetchAPI()
@@ -52,12 +58,15 @@ function App() {
   )
 
   return (
-    <Router>
+    <Router basename="/">
       <Routes>
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/" element={isAuthenticated ? <Home /> : <Navigate to="/login" />} />
-      </Routes>
+      <Route path="/login" element={<Login />} />
+      <Route path="/registerUser" element={<RegisterUser />} />
+      <Route path="/newObject" element={<NewObject />} />
+      <Route path="/" element={isAuthenticated ? <Home /> : <Navigate to="/login" />} />
+      <Route path="*" element={<Navigate to="/" />} />  {/* Catch-all route */}
+    </Routes>
+
     </Router>
   )
 }

@@ -41,7 +41,7 @@ const Login = () => {
           <button type="submit" className="login-button">Logg inn</button>
         </form>
         <p className="register-user">
-          <Link to="/register">Registrer ny bruker</Link>
+          <Link to="/registerUser">Registrer ny bruker</Link>
         </p>
       </div>
     </div>
