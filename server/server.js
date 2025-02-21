@@ -27,7 +27,7 @@ pool.connect()
   .then(() => console.log("Connected to PostgreSQL"))
   .catch(err => console.error("Database connection error:", err));
 
-// ✅ API Endpoint Example
+// ✅ Get categories
 app.get('/api/categories', async (req, res) => {
   try {
     const result = await pool.query('SELECT * FROM category;');
@@ -37,6 +37,45 @@ app.get('/api/categories', async (req, res) => {
     res.status(500).json({ error: 'Internal Server Error' });
   }
 });
+
+// ✅ get items
+app.get('/api/items', async (req, res) => {
+  try {
+    const result = await pool.query("SELECT * FROM item;");
+    res.json(result.rows);
+  } catch (error) {
+    console.error("Error fetching items:", error);
+    res.status(500).json({ error: "Internal Server Error" });
+  }
+});
+
+
+
+
+// ✅ Add New Object (Item) to Database
+app.post('/api/items', async (req, res) => {
+  try {
+    console.log("Incoming request:", req.body); // Debug log
+
+    const { itemName, itemDesc, imageURL, locationID, categoryID } = req.body;
+
+    if (!itemName || !itemDesc || !locationID || !categoryID) {
+      return res.status(400).json({ error: "Missing required fields!" });
+    }
+
+    const newItem = await pool.query(
+      `INSERT INTO item (itemName, itemDesc, imageURL, locationID, categoryID)
+       VALUES ($1, $2, $3, $4, $5) RETURNING *`,
+      [itemName, itemDesc, imageURL, locationID, categoryID]
+    );
+
+    res.json(newItem.rows[0]);
+  } catch (err) {
+    console.error("Error inserting new item:", err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 
 // ✅ Serve Frontend (if built)
 app.use(express.static(path.join(__dirname, '../client/dist')));

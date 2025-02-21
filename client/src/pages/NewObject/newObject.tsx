@@ -1,14 +1,13 @@
 import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom'; // ✅ Added for redirection
 import { Upload, X } from 'lucide-react';
 import './NewObject.css';
 
-// Define interface for category fetched from API
 interface Category {
-  categoryid: number;  // Matches database column
+  categoryid: number;
   categoryname: string;
 }
 
-// Define interface for form data
 interface FormData {
   title: string;
   category: string;
@@ -27,8 +26,9 @@ const NewObject = () => {
     image: null
   });
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null); // ✅ State for errors
+  const navigate = useNavigate(); // ✅ For redirection
 
-  // Fetch categories from backend
   useEffect(() => {
     const fetchCategories = async () => {
       try {
@@ -46,7 +46,6 @@ const NewObject = () => {
     fetchCategories();
   }, []);
 
-  // Handle form changes
   const handleInputChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({
@@ -80,29 +79,40 @@ const NewObject = () => {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    
-    // Prepare form data
-    const submitData = new FormData();
-    Object.entries(formData).forEach(([key, value]) => {
-      if (value !== null) {
-        submitData.append(key, value);
-      }
-    });
+    setErrorMessage(null); // ✅ Clear previous errors
+
+    const category = categories.find(cat => cat.categoryname === formData.category);
+    const categoryID = category ? category.categoryid : null;
+
+    if (!categoryID) {
+      setErrorMessage("Velg en gyldig kategori!");
+      return;
+    }
+
+    const newItem = {
+      itemName: formData.title,
+      itemDesc: formData.description,
+      imageURL: formData.image ? URL.createObjectURL(formData.image) : null,
+      price: formData.price,
+      locationID: 1,
+      categoryID: categoryID
+    };
 
     try {
-      const response = await fetch('http://localhost:5000/api/items', {
+      const response = await fetch('http://localhost:8080/api/items', {
         method: 'POST',
-        body: submitData,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newItem)
       });
 
       if (response.ok) {
-        alert('Item successfully posted!');
+        navigate('/confirmation'); // ✅ Redirect to confirmation page
       } else {
-        throw new Error('Failed to submit');
+        setErrorMessage("Kunne ikke lagre objektet. Prøv igjen.");
       }
     } catch (error) {
-      console.error('Error submitting form:', error);
-      alert('Kunne ikke publisere annonsen. Prøv igjen senere.');
+      console.error('Feil ved lagring:', error);
+      setErrorMessage("Kunne ikke publisere annonsen. Prøv igjen senere.");
     }
   };
 
@@ -111,21 +121,21 @@ const NewObject = () => {
       <h1 className="new-object-title">Legg til et objekt for utleie</h1>
       
       <form onSubmit={handleSubmit} className="new-object-form">
-          <div className="image-upload-area">
-            {imagePreview ? (
-              <div className="image-preview-container">
-                <img src={imagePreview || "/placeholder.svg"} alt="Preview" className="image-preview" />
-                <button type="button" onClick={removeImage} className="remove-image-button">
-                  <X className="remove-icon" />
-                </button>
-              </div>
-            ) : (
-              <label className="upload-label">
-                <Upload className="upload-icon" />
-                <span className="upload-text">Last opp bilde</span>
-                <input type="file" accept="image/*" onChange={handleImageChange} className="hidden-input" name="image" />
-              </label>
-            )}
+        <div className="image-upload-area">
+          {imagePreview ? (
+            <div className="image-preview-container">
+              <img src={imagePreview || "/placeholder.svg"} alt="Preview" className="image-preview" />
+              <button type="button" onClick={removeImage} className="remove-image-button">
+                <X className="remove-icon" />
+              </button>
+            </div>
+          ) : (
+            <label className="upload-label">
+              <Upload className="upload-icon" />
+              <span className="upload-text">Last opp bilde</span>
+              <input type="file" accept="image/*" onChange={handleImageChange} className="hidden-input" name="image" />
+            </label>
+          )}
         </div>
 
         <div className="form-fields">
@@ -155,6 +165,8 @@ const NewObject = () => {
             <label htmlFor="description" className="form-label">Informasjon</label>
             <textarea id="description" name="description" value={formData.description} onChange={handleInputChange} className="form-textarea" required />
           </div>
+
+          {errorMessage && <p className="error-message">{errorMessage}</p>} {/* ✅ Show error below submit button */}
 
           <button type="submit" className="submit-button">Publiser</button>
         </div>

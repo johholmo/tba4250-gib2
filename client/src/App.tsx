@@ -6,6 +6,7 @@ import Footer from "./components/Footer";
 import Login from "./pages/LoginPage/login";
 import RegisterUser from "./pages/RegisterUser/registerUser";
 import NewObject from "./pages/NewObject/newObject";
+import Confirmation from './pages/ConfirmationPage/confirmation';
 
 function App() {
   return (
@@ -19,6 +20,7 @@ function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/registerUser" element={<RegisterUser />} />
             <Route path="/newObject" element={<NewObject />} />
+            <Route path="/confirmation" element={<Confirmation />} />
           </Routes>
         </Box>
         <Footer />
@@ -28,3 +30,7 @@ function App() {
 }
 
 export default App;
+
+
+
+
