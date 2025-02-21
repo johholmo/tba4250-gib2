@@ -1,4 +1,5 @@
 import { BrowserRouter as Router, Route, Routes } from "react-router-dom";
+import { AuthProvider } from "./AuthContext";
 import { Box } from "@mui/material";
 import Home from "./pages/HomePage/home";
 import Navbar from "./components/Navbar";
@@ -10,6 +11,7 @@ import Confirmation from './pages/ConfirmationPage/confirmation';
 
 function App() {
   return (
+    <AuthProvider>
     <Router>
       {/* Sikrer at footeren alltid er nederst */}
       <Box display="flex" flexDirection="column" minHeight="100vh">
@@ -26,6 +28,7 @@ function App() {
         <Footer />
       </Box>
     </Router>
+    </AuthProvider>
   );
 }
 

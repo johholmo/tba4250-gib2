@@ -14,7 +14,7 @@ const Footer = () => {
     >
       <Container maxWidth="xl">
         <Typography variant="body2">
-          &copy; {new Date().getFullYear()} DELIO. Alle rettigheter reservert.
+          &copy; {new Date().getFullYear()} DELIO. Et GIB2 prosjekt.
         </Typography>
       </Container>
     </Box>

@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom';
+import { useContext } from 'react';
+import { AuthContext } from '../AuthContext';
 import AppBar from '@mui/material/AppBar';
 import Box from '@mui/material/Box';
 import Toolbar from '@mui/material/Toolbar';
@@ -7,22 +9,28 @@ import Button from '@mui/material/Button';
 import Container from '@mui/material/Container';
 
 function Navbar() {
+  const { user, logout } = useContext(AuthContext)!; // Get user & logout function from AuthContext
+
   return (
     <AppBar position="static" sx={{ backgroundColor: 'lightblue', boxShadow: 'none', paddingY: 1 }}>
       <Container maxWidth="xl">
-        <Toolbar sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Toolbar sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           
-          {/* Left Side - "Nytt Utleie" Button */}
-          <Button
-            component={Link}
-            to="/newObject"
-            variant="contained"
-            sx={{ backgroundColor: 'black', color: 'white', textTransform: 'none' }}
-          >
-            Nytt Utleie
-          </Button>
+          {/* Left Side - "Nytt Utleie" Button (Only Visible if Logged In) */}
+          <Box sx={{ width: 150 }}> {/* Keeps space even when Nytt Utleie is hidden */}
+            {user && (
+              <Button
+                component={Link}
+                to="/newObject"
+                variant="contained"
+                sx={{ backgroundColor: 'black', color: 'white', textTransform: 'none' }}
+              >
+                Nytt Utleie
+              </Button>
+            )}
+          </Box>
 
-          {/* Center - DELIO Brand Name (Now a Link to Home) */}
+          {/* Center - DELIO Brand Name (Always Visible) */}
           <Typography
             component={Link}
             to="/"
@@ -30,42 +38,64 @@ function Navbar() {
             sx={{
                 fontWeight: 700,
                 fontSize: '1.5rem',
-                color: 'black', // Ensures it's always black
+                color: 'black',
                 letterSpacing: '0.2rem',
                 position: "absolute",
                 left: '50%',
                 transform: 'translateX(-50%)',
-                textDecoration: 'none', // No underline
-                pointerEvents: 'auto', // Keeps it clickable
-                cursor: 'pointer', // Ensures it's clickable
-                "&:hover": { color: "black" }, // Prevents color change on hover
-                "&:visited": { color: "black" }, // Prevents color change after clicking
-                "&:active": { color: "black" }, // Ensures no change on click
-
+                textDecoration: 'none',
+                pointerEvents: 'auto',
+                cursor: 'pointer',
+                "&:hover": { color: "black" },
+                "&:visited": { color: "black" },
+                "&:active": { color: "black" },
             }}
-            >
+          >
             DELIO
-            </Typography>
+          </Typography>
 
-
-          {/* Right Side - "Logg inn" and "Registrer" Buttons */}
-          <Box sx={{ display: 'flex', gap: 1 }}>
-            <Button
-              component={Link}
-              to="/login"
-              variant="outlined"
-              sx={{ borderColor: 'black', color: 'black', textTransform: 'none' }}
-            >
-              Logg inn
-            </Button>
-            <Button
-              component={Link}
-              to="/registerUser"
-              variant="contained"
-              sx={{ backgroundColor: 'black', color: 'white', textTransform: 'none' }}
-            >
-              Registrer
-            </Button>
+          {/* Right Side - Always Aligned */}
+          <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', width: 200 }}>
+            {user ? (
+              <>
+                <Button
+                  component={Link}
+                  to="/profile"
+                  variant="outlined"
+                  sx={{ borderColor: 'black', color: 'black', textTransform: 'none' }}
+                >
+                  Min Profil
+                </Button>
+                <Button
+                  component={Link}
+                  to="/"
+                  onClick={logout}
+                  variant="contained"
+                  sx={{ backgroundColor: 'black', color: 'white', textTransform: 'none' }}
+                >
+                  Logg ut
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  component={Link}
+                  to="/login"
+                  variant="outlined"
+                  sx={{ borderColor: 'black', color: 'black', textTransform: 'none' }}
+                >
+                  Logg inn
+                </Button>
+                <Button
+                  component={Link}
+                  to="/registerUser"
+                  variant="contained"
+                  sx={{ backgroundColor: 'black', color: 'white', textTransform: 'none' }}
+                >
+                  Registrer
+                </Button>
+              </>
+            )}
           </Box>
 
         </Toolbar>

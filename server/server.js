@@ -77,12 +77,117 @@ app.post('/api/items', async (req, res) => {
 });
 
 
-// ✅ Serve Frontend (if built)
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+
+// ✅ User Registration (Sign-up)
+app.post('/api/register', async (req, res) => {
+  console.log("✅ Received a request on /api/register"); // Debug log
+  try {
+    const { username, email, password } = req.body;
+    console.log("📝 Received data:", req.body); // Debug log
+
+    // Check if user already exists
+    const userExists = await pool.query('SELECT * FROM Users WHERE email = $1', [email]);
+    if (userExists.rowCount > 0) {
+      console.log("⚠️ Email already exists");
+      return res.status(400).json({ error: "E-post er allerede registrert." });
+    }
+
+    // Hash password before saving
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    // Insert new user into database
+    const newUser = await pool.query(
+      `INSERT INTO Users (username, email, password) 
+       VALUES ($1, $2, $3) RETURNING userID, username, email`,
+      [username, email, hashedPassword]
+    );
+
+    console.log("✅ User created successfully:", newUser.rows[0]); // Debug log
+    res.status(201).json(newUser.rows[0]);
+  } catch (error) {
+    console.error("❌ Error registering user:", error);
+    res.status(500).json({ error: "Internal Server Error" });
+  }
+});
+
+
+
+
+
+// ✅ User Login (Sign-in)
+app.post('/api/login', async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    // Check if user exists
+    const user = await pool.query('SELECT * FROM Users WHERE email = $1', [email]);
+    if (user.rowCount === 0) {
+      return res.status(400).json({ error: "Feil e-post eller passord." });
+    }
+
+    // Compare passwords
+    const validPassword = await bcrypt.compare(password, user.rows[0].password);
+    if (!validPassword) {
+      return res.status(400).json({ error: "Feil e-post eller passord." });
+    }
+
+    // Generate JWT token
+    const token = jwt.sign({ userID: user.rows[0].userid }, process.env.JWT_SECRET, { expiresIn: "1h" });
+
+    res.json({ token, user: { userID: user.rows[0].userid, username: user.rows[0].username } });
+  } catch (error) {
+    console.error("Login error:", error);
+    res.status(500).json({ error: "Internal Server Error" });
+  }
+});
+
+
+const authenticateToken = (req, res, next) => {
+  const token = req.header("Authorization");
+  if (!token) return res.status(401).json({ error: "Access denied" });
+
+  try {
+    const verified = jwt.verify(token.replace("Bearer ", ""), process.env.JWT_SECRET);
+    req.user = verified;
+    next();
+  } catch (error) {
+    res.status(400).json({ error: "Invalid token" });
+  }
+};
+
+// ✅ Example: Protect the `/api/items` route
+app.get('/api/protected-items', authenticateToken, async (req, res) => {
+  try {
+    const result = await pool.query("SELECT * FROM item;");
+    res.json(result.rows);
+  } catch (error) {
+    console.error("Error fetching items:", error);
+    res.status(500).json({ error: "Internal Server Error" });
+  }
+});
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// ✅ Serve Frontend (AFTER API ROUTES)
 app.use(express.static(path.join(__dirname, '../client/dist')));
 
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, '../client/dist/index.html'));
 });
+
 
 // ✅ Start Server
 app.listen(port, () => {
