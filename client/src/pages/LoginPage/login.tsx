@@ -1,16 +1,27 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useContext } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { AuthContext } from '../../AuthContext'; // Import authentication context
 import './login.css'; // Import the CSS file
 
 const Login = () => {
+  const { login } = useContext(AuthContext)!; // Use authentication context
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const navigate = useNavigate();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('Login attempt', { email, password });
+    setError(null); // Clear previous errors
+
+    try {
+      await login(email, password);
+      navigate('/'); // Redirect to home after successful login
+    } catch (err: any) {
+      setError('Feil e-post eller passord.');
+    }
   };
 
   return (
@@ -38,6 +49,7 @@ const Login = () => {
               required
             />
           </div>
+          {error && <p className="error-message">{error}</p>}
           <button type="submit" className="login-button">Logg inn</button>
         </form>
         <p className="register-user">
@@ -46,7 +58,6 @@ const Login = () => {
       </div>
     </div>
   );
-}
-  
+};
 
 export default Login;
