@@ -91,7 +91,7 @@ app.get('/api/items/rented/:userID', async (req, res) => {
 // ✅ Add New Object (Item) to Database
 app.post('/api/items', async (req, res) => {
   try {
-      const { itemName, itemDesc, imageURL, locationID, categoryID, publishedBy, available_from, available_to } = req.body;
+      const { itemName, itemDesc, imageURL, price, locationID, categoryID, publishedBy, available_from, available_to } = req.body;
 
       if (!itemName || !itemDesc || !locationID || !categoryID || !publishedBy) {
           return res.status(400).json({ error: "Missing required fields!" });
