@@ -2,5 +2,38 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  height: 80vh;
+  width: 100%;
+  padding: 1rem;
+  box-sizing: border-box; /* Include padding in the element's total width and height */
+}
+
+.content {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  width: 100%;
+  flex-wrap: wrap; /* Allow wrapping on smaller screens */
+  box-sizing: border-box; /* Include padding in the element's total width and height */
+}
+
+.map-container {
+  flex: 0 0 65%;
+  padding: 1rem;
+  box-sizing: border-box; /* Include padding in the element's total width and height */
+}
+
+.controls-container {
+  flex: 0 0 35%;
+  padding: 1rem;
+  box-sizing: border-box; /* Include padding in the element's total width and height */
+}
+
+/* Media query for smaller screens */
+@media (max-width: 768px) {
+  .map-container,
+  .controls-container {
+    flex: 0 0 100%; /* Full width for both containers */
+    padding: 0.5rem;
+    box-sizing: border-box; /* Include padding in the element's total width and height */
+  }
 }
