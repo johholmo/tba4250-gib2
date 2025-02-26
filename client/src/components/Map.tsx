@@ -9,9 +9,11 @@ const Map = () => {
   const mapContainerRef = useRef(null);
 
   useEffect(() => {
+    if (!mapContainerRef.current) return; // Check if the map container is available
+
     const map = new mapboxgl.Map({
       container: mapContainerRef.current,
-      style: "mapbox://styles/mapbox/streets-v11",
+      style: "mapbox://styles/mapbox/streets-v12",
       center: [10.3951, 63.4305], // Coordinates for Trondheim [longitude, latitude]
       zoom: 12, // Adjust zoom level as needed
     });
