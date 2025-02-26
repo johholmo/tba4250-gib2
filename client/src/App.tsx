@@ -6,6 +6,7 @@ import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import Login from "./pages/LoginPage/login";
 import RegisterUser from "./pages/RegisterUser/registerUser";
+import MyProfile from "./pages/profilePage/myProfile";
 import NewObject from "./pages/NewObject/newObject";
 import Confirmation from './pages/ConfirmationPage/confirmation';
 
@@ -21,6 +22,7 @@ function App() {
             <Route path="/" element={<Home />} />
             <Route path="/login" element={<Login />} />
             <Route path="/registerUser" element={<RegisterUser />} />
+            <Route path="/profile" element={<MyProfile />} />
             <Route path="/newObject" element={<NewObject />} />
             <Route path="/confirmation" element={<Confirmation />} />
           </Routes>
