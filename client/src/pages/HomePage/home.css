@@ -1,8 +1,43 @@
 .home-container {
   display: flex;
+  flex-direction: column;
   justify-content: center;
   align-items: center;
   width: 100%;
+  padding: 1rem;
+  box-sizing: border-box; /* Include padding in the element's total width and height */
+}
+
+.object-search {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  width: 100%;
+  flex-wrap: wrap; /* Allow wrapping on smaller screens */
+  box-sizing: border-box; /* Include padding in the element's total width and height */
+  margin-bottom: 30px;
+}
+
+.object-info {
+  flex: 0 0 60%;
+  padding: 10px;
+  box-sizing: border-box; /* Include padding in the element's total width and height */
+}
+
+.renting-objects {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  width: 100%;
+  gap: 20px;
+  flex-direction: column;
+  flex-wrap: wrap; /* Allow wrapping on smaller screens */
+  box-sizing: border-box; /* Include padding in the element's total width and height */
+  padding: 20px;
+}
+
+.object-sliders {
+  flex: 0 0 40%;
   padding: 1rem;
   box-sizing: border-box; /* Include padding in the element's total width and height */
 }
@@ -17,15 +52,56 @@
 }
 
 .map-container {
-  flex: 0 0 65%;
+  flex: 0 0 70%;
   padding: 1rem;
   box-sizing: border-box; /* Include padding in the element's total width and height */
 }
 
+.product-results {
+  flex: auto;
+  margin: 20px;
+}
+
 .controls-container {
-  flex: 0 0 35%;
+  flex: 0 0 30%;
   padding: 1rem;
   box-sizing: border-box; /* Include padding in the element's total width and height */
+}
+
+.search-button {
+  background-color: #25221e;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  font-size: 1rem;
+  padding: 0.5rem 1rem;
+  margin: 20px;
+  cursor: pointer;
+}
+
+.search-button:hover {
+  background-color: #494948;
+}
+
+.date-pickers {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  margin: 20px;
+}
+
+.date-picker {
+  width: 200px;
+  height: 30px;
+  font-size: 0.75rem;
+  padding: 10px;
+  margin: 10px;
+}
+
+h1 {
+  font-size: 35px;
+  font-weight: bold;
+  margin-bottom: 20px;
 }
 
 /* Media query for smaller screens */
