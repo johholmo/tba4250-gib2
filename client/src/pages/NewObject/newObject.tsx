@@ -218,7 +218,7 @@ const NewObject = () => {
           </div>
 
           <div className="form-group">
-            <label htmlFor="description" className="form-label">Informasjon</label>
+            <label htmlFor="description" className="form-label">Beskrivelse</label>
             <textarea id="description" name="description" value={formData.description} onChange={handleInputChange} className="form-textarea" required />
           </div>
 
