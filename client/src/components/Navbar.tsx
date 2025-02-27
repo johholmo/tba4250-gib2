@@ -15,7 +15,7 @@ function Navbar() {
   return (
     // Navbar with 3 sections: Left, Center, Right
     <AppBar 
-      position="fixed" 
+      position="static" 
       sx={{ 
           backgroundColor: '#82ac85', 
           boxShadow: 'none', 
