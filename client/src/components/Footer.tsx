@@ -5,7 +5,7 @@ const Footer = () => {
     <Box
       component="footer"
       sx={{
-        backgroundColor: 'lightblue',
+        backgroundColor: '#82ac85',
         color: 'white',
         paddingY: 2,
         textAlign: 'center',
