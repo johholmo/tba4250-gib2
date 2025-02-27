@@ -38,7 +38,18 @@ app.get('/api/categories', async (req, res) => {
   }
 });
 
-// ✅ get items
+// ✅ Get conditions
+app.get('/api/conditions', async (req, res) => {
+  try {
+    const result = await pool.query('SELECT * FROM condition;');
+    res.json(result.rows);
+  } catch (error) {
+    console.error('Error fetching conditions:', error);
+    res.status(500).json({ error: 'Internal Server Error' });
+  }
+});
+
+// ✅ Get items
 app.get('/api/items', async (req, res) => {
   try {
     const result = await pool.query("SELECT * FROM item;");
@@ -49,32 +60,60 @@ app.get('/api/items', async (req, res) => {
   }
 });
 
+// ✅ Get items published by user
+app.get('/api/items/published/:userID', async (req, res) => {
+  const { userID } = req.params;
+  try {
+    const result = await pool.query("SELECT * FROM item WHERE publishedBy = $1;", [userID]);
+    res.json(result.rows);
+  } catch (error) {
+    console.error("Error fetching published items:", error);
+    res.status(500).json({ error: "Internal Server Error" });
+  }
+});
+
+// ✅ Get items rented by user
+app.get('/api/items/rented/:userID', async (req, res) => {
+  const { userID } = req.params;
+  try {
+    const result = await pool.query("SELECT * FROM item WHERE rentedBy = $1;", [userID]);
+    res.json(result.rows);
+  } catch (error) {
+    console.error("Error fetching rented items:", error);
+    res.status(500).json({ error: "Internal Server Error" });
+  }
+});
+
+
 
 
 
 // ✅ Add New Object (Item) to Database
 app.post('/api/items', async (req, res) => {
   try {
-    console.log("Incoming request:", req.body); // Debug log
+      const { itemName, itemDesc, imageURL, price, locationID, categoryID, publishedBy, available_from, available_to } = req.body;
 
-    const { itemName, itemDesc, imageURL, locationID, categoryID } = req.body;
+      if (!itemName || !itemDesc || !locationID || !categoryID || !publishedBy) {
+          return res.status(400).json({ error: "Missing required fields!" });
+      }
 
-    if (!itemName || !itemDesc || !locationID || !categoryID) {
-      return res.status(400).json({ error: "Missing required fields!" });
-    }
-
-    const newItem = await pool.query(
-      `INSERT INTO item (itemName, itemDesc, imageURL, locationID, categoryID)
-       VALUES ($1, $2, $3, $4, $5) RETURNING *`,
-      [itemName, itemDesc, imageURL, locationID, categoryID]
+      const newItem = await pool.query(
+        `INSERT INTO item (itemName, itemDesc, imageURL, locationID, categoryID, price, publishedBy, available_from, available_to)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8::DATE, NULLIF($9, '')::DATE) RETURNING *`,
+        [itemName, itemDesc, imageURL, locationID, categoryID, price, publishedBy, available_from, available_to]
     );
+    
 
-    res.json(newItem.rows[0]);
+      res.json(newItem.rows[0]);
   } catch (err) {
-    console.error("Error inserting new item:", err);
-    res.status(500).json({ error: err.message });
+      console.error("Error inserting new item:", err);
+      res.status(500).json({ error: err.message });
   }
 });
+
+
+
+
 
 
 const bcrypt = require('bcryptjs');
@@ -87,7 +126,6 @@ app.post('/api/register', async (req, res) => {
     const { username, email, password } = req.body;
     console.log("📝 Received data:", req.body); // Debug log
 
-    // Check if user already exists
     const userExists = await pool.query('SELECT * FROM Users WHERE email = $1', [email]);
     if (userExists.rowCount > 0) {
       console.log("⚠️ Email already exists");
@@ -97,17 +135,14 @@ app.post('/api/register', async (req, res) => {
     // Hash password before saving
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Insert new user into database
     const newUser = await pool.query(
       `INSERT INTO Users (username, email, password) 
        VALUES ($1, $2, $3) RETURNING userID, username, email`,
       [username, email, hashedPassword]
     );
 
-    console.log("✅ User created successfully:", newUser.rows[0]); // Debug log
     res.status(201).json(newUser.rows[0]);
   } catch (error) {
-    console.error("❌ Error registering user:", error);
     res.status(500).json({ error: "Internal Server Error" });
   }
 });
