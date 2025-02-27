@@ -8,23 +8,45 @@ import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
 import Container from '@mui/material/Container';
 
+
 function Navbar() {
   const { user, logout } = useContext(AuthContext)!; // Get user & logout function from AuthContext
 
   return (
-    <AppBar position="static" sx={{ backgroundColor: 'lightblue', boxShadow: 'none', paddingY: 1 }}>
+    // Navbar with 3 sections: Left, Center, Right
+    <AppBar 
+      position="fixed" 
+      sx={{ 
+          backgroundColor: '#82ac85', 
+          boxShadow: 'none', 
+          paddingY: 0.5
+          }}>
+      {/* Container to limit width of Navbar */}
       <Container maxWidth="xl">
-        <Toolbar sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          
-          {/* Left Side - "Nytt Utleie" Button (Only Visible if Logged In) */}
-          <Box sx={{ width: 150 }}> {/* Keeps space even when Nytt Utleie is hidden */}
+        {/* Toolbar to align items in Navbar */}
+        <Toolbar 
+          sx={{ 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'space-between' 
+          }}>
+          {/* Left Side - "Nytt Utleie" Icon (Only Visible if Logged In) */}
+          <Box 
+            sx={{ width: 150 }}> {/* Keeps space even when Nytt Utleie is hidden */}
             {user && (
               <Button
                 component={Link}
                 to="/newObject"
                 variant="contained"
-                sx={{ backgroundColor: 'black', color: 'white', textTransform: 'none' }}
-              >
+                sx={{ backgroundColor: 'black', 
+                      color: 'white', 
+                      textTransform: 'none', 
+                      transition: '0.1s', 
+                        "&:hover": { 
+                          backgroundColor: "#3a3732", 
+                          color: "white" 
+                        }
+                    }}>
                 Nytt Utleie
               </Button>
             )}
@@ -38,8 +60,8 @@ function Navbar() {
             sx={{
                 fontWeight: 700,
                 fontSize: '1.5rem',
-                color: 'black',
-                letterSpacing: '0.2rem',
+                color: '#25221e',
+                letterSpacing: '0.5rem',
                 position: "absolute",
                 left: '50%',
                 transform: 'translateX(-50%)',
@@ -49,8 +71,7 @@ function Navbar() {
                 "&:hover": { color: "black" },
                 "&:visited": { color: "black" },
                 "&:active": { color: "black" },
-            }}
-          >
+            }}>
             DELIO
           </Typography>
 
@@ -62,8 +83,15 @@ function Navbar() {
                   component={Link}
                   to="/profile"
                   variant="outlined"
-                  sx={{ borderColor: 'black', color: 'black', textTransform: 'none' }}
-                >
+                  sx={{ borderColor: 'black', 
+                        color: 'black', 
+                        textTransform: 'none',  
+                        transition: '0.1s', 
+                        "&:hover": { 
+                          borderColor: "#3a3732", 
+                          color: "white" 
+                        }
+                      }}>
                   Min Profil
                 </Button>
                 <Button
@@ -71,8 +99,14 @@ function Navbar() {
                   to="/"
                   onClick={logout}
                   variant="contained"
-                  sx={{ backgroundColor: 'black', color: 'white', textTransform: 'none' }}
-                >
+                  sx={{ backgroundColor: 'black', 
+                        color: 'white', 
+                        textTransform: 'none', 
+                        transition: '0.1s', 
+                        "&:hover": { 
+                          backgroundColor: "#3a3732",
+                        }
+                      }}>
                   Logg ut
                 </Button>
               </>
@@ -82,16 +116,30 @@ function Navbar() {
                   component={Link}
                   to="/login"
                   variant="outlined"
-                  sx={{ borderColor: 'black', color: 'black', textTransform: 'none' }}
-                >
+                  sx={{ borderColor: '#25221e', 
+                        color: 'black', 
+                        textTransform: 'none', 
+                        transition: '0.1s', 
+                        "&:hover": { 
+                          borderColor: "#3a3732", 
+                          color: "white" 
+                        }
+                      }}>
                   Logg inn
                 </Button>
                 <Button
                   component={Link}
                   to="/registerUser"
                   variant="contained"
-                  sx={{ backgroundColor: 'black', color: 'white', textTransform: 'none' }}
-                >
+                  sx={{ backgroundColor: '#25221e', 
+                        color: 'white', 
+                        textTransform: 'none', 
+                        transition: '0.1s', 
+                        "&:hover": { 
+                          backgroundColor: "#3a3732", 
+                          color: "white"
+                        }
+                      }}>
                   Registrer
                 </Button>
               </>
