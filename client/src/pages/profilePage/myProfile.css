@@ -1,31 +1,24 @@
 .profile-container {
-    max-width: 800px;
-    margin: auto;
-    padding: 20px;
-    text-align: center;
-  }
-  
-  h1, h2, h3 {
-    color: black;
-  }
-  
-  ul {
-    list-style: none;
-    padding: 0;
-  }
-  
-  li {
-    background: white;
-    border: 1px solid #ddd;
-    padding: 10px;
-    margin: 10px 0;
-    border-radius: 8px;
-    text-align: left;
-  }
-  
-  img {
-    max-width: 100px;
-    border-radius: 5px;
-    margin-top: 5px;
-  }
-  
+  text-align: center;
+  padding: 20px;
+}
+
+.items-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-top: 20px;
+}
+
+.items-section {
+  width: 45%;
+  text-align: left;
+}
+
+.items-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 20px;
+  justify-content: center;
+}
+

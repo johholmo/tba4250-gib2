@@ -128,26 +128,26 @@ const NewObject = () => {
       return;
     }
 
-    const newItem = {
-      itemName: formData.title,
-      itemDesc: formData.description,
-      imageURL: formData.image ? URL.createObjectURL(formData.image) : null,
-      price: formData.price,
-      locationID: 1, // Temporary, should later be selected
-      categoryID: categoryID,
-      conditionID: conditionID,
-      publishedBy: user.userID, // Assign logged-in user
-      available_from: formData.available_from.split("T")[0], 
-      available_to: formData.available_to ? formData.available_to.split("T")[0] : null, 
-    };
-
+    const formDataToSend = new FormData();
+    formDataToSend.append('itemName', formData.title);
+    formDataToSend.append('itemDesc', formData.description);
+    formDataToSend.append('price', String(formData.price));
+    formDataToSend.append('locationID', '1'); // Temporary location
+    formDataToSend.append('categoryID', String(categoryID));
+    formDataToSend.append('conditionID', String(conditionID));
+    formDataToSend.append('publishedBy', String(user.userID));
+    formDataToSend.append('available_from', formData.available_from);
+    formDataToSend.append('available_to', formData.available_to || '');
+    if (formData.image) {
+      formDataToSend.append('image', formData.image); // ✅ Send actual image file
+    }
+    
     try {
       const response = await fetch('http://localhost:8080/api/items', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newItem)
+        body: formDataToSend, // ✅ Send as FormData (multipart/form-data)
       });
-
+    
       if (response.ok) {
         navigate('/confirmation');
       } else {

@@ -9,6 +9,7 @@ import RegisterUser from "./pages/RegisterUser/registerUser";
 import MyProfile from "./pages/profilePage/myProfile";
 import NewObject from "./pages/NewObject/newObject";
 import Confirmation from './pages/ConfirmationPage/confirmation';
+import ItemDetails from "./pages/ItemDetailsPage/itemDetails";
 
 function App() {
   return (
@@ -25,6 +26,7 @@ function App() {
             <Route path="/profile" element={<MyProfile />} />
             <Route path="/newObject" element={<NewObject />} />
             <Route path="/confirmation" element={<Confirmation />} />
+            <Route path="/item/:id" element={<ItemDetails/>} />
           </Routes>
         </Box>
         <Footer />
