@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useContext } from 'react';
 import { AuthContext } from '../../AuthContext'; // Import authentication context
 import { Upload, X } from 'lucide-react';
+import LocationPicker from "../../components/LocationPicker";
 import './NewObject.css';
 
 interface Category {
@@ -24,7 +25,11 @@ interface FormData {
   image: File | null;
   available_from: string;
   available_to: string;
+  latitude: number;
+  longitude: number;
+  address: string;
 }
+
 
 const NewObject = () => {
   const { user } = useContext(AuthContext)!; // Get logged-in user
@@ -37,9 +42,13 @@ const NewObject = () => {
     price: 0,
     description: '',
     image: null,
-    available_from: new Date().toISOString().split('T')[0], // Defaults to today
+    available_from: new Date().toISOString().split('T')[0],
     available_to: '',
+    latitude: 0,
+    longitude: 0,
+    address: '',
   });
+  
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const navigate = useNavigate();
@@ -111,43 +120,47 @@ const NewObject = () => {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
-
+  
     if (!user) {
       setErrorMessage("Du må være logget inn for å publisere en annonse!");
       return;
     }
-
+  
     const category = categories.find(cat => cat.categoryname === formData.category);
     const categoryID = category ? category.categoryid : null;
     const condition = conditions.find(cond => cond.conditionname === formData.condition);
     const conditionID = condition ? condition.conditionid : null;
-
-
+  
     if (!categoryID) {
       setErrorMessage("Velg en gyldig kategori!");
       return;
     }
-
+  
     const formDataToSend = new FormData();
     formDataToSend.append('itemName', formData.title);
     formDataToSend.append('itemDesc', formData.description);
     formDataToSend.append('price', String(formData.price));
-    formDataToSend.append('locationID', '1'); // Temporary location
     formDataToSend.append('categoryID', String(categoryID));
     formDataToSend.append('conditionID', String(conditionID));
     formDataToSend.append('publishedBy', String(user.userID));
     formDataToSend.append('available_from', formData.available_from);
     formDataToSend.append('available_to', formData.available_to || '');
-    if (formData.image) {
-      formDataToSend.append('image', formData.image); // ✅ Send actual image file
-    }
     
+    // Lokasjon
+    formDataToSend.append('latitude', String(formData.latitude));
+    formDataToSend.append('longitude', String(formData.longitude));
+    formDataToSend.append('address', formData.address);
+  
+    if (formData.image) {
+      formDataToSend.append('image', formData.image);
+    }
+  
     try {
       const response = await fetch('http://localhost:8080/api/items', {
         method: 'POST',
-        body: formDataToSend, // ✅ Send as FormData (multipart/form-data)
+        body: formDataToSend,
       });
-    
+  
       if (response.ok) {
         navigate('/confirmation');
       } else {
@@ -158,6 +171,7 @@ const NewObject = () => {
       setErrorMessage("Kunne ikke publisere annonsen. Prøv igjen senere.");
     }
   };
+  
 
   return (
     <div className="new-object-container">
@@ -246,6 +260,21 @@ const NewObject = () => {
               className="form-input" 
             />
           </div>
+
+          <div className="form-group">
+            <label className="form-label">Velg utleielokasjon</label>
+            <LocationPicker
+              onSelect={(lat, lng, address) => {
+                setFormData(prev => ({
+                  ...prev,
+                  latitude: lat,
+                  longitude: lng,
+                  address: address
+                }));
+              }}
+            />
+          </div>
+
 
           {errorMessage && <p className="error-message">{errorMessage}</p>}
 

@@ -2,27 +2,44 @@ import { useEffect, useRef } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css"; // Import Mapbox CSS
 
-mapboxgl.accessToken =
-  "pk.eyJ1IjoiZ3Vyb2tyaXN0ZW5zZW4iLCJhIjoiY203bG54Y3llMGFpejJrc2F0ZjRseG05ZCJ9.30fmyvs6mo7BukGqJ-pxOw"; // Use environment variable
+mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_TOKEN; 
 
-const Map = () => {
-  const mapContainerRef = useRef(null);
+interface MapProps {
+  latitude: number;
+  longitude: number;
+  markers?: { latitude: number; longitude: number; title?: string }[]; 
+}
+
+const Map = ({ latitude, longitude, markers = [] }: MapProps) => {
+  const mapContainerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (!mapContainerRef.current) return; // Check if the map container is available
+    if (!mapContainerRef.current) return;
 
     const map = new mapboxgl.Map({
       container: mapContainerRef.current,
       style: "mapbox://styles/mapbox/streets-v12",
-      center: [10.3951, 63.4305], // Coordinates for Trondheim [longitude, latitude]
-      zoom: 12, // Adjust zoom level as needed
+      center: [longitude, latitude],
+      zoom: 14, 
     });
 
-    return () => map.remove(); // Clean up on unmount
-  }, []);
+    // Hvis ingen markører er sendt inn, lag en standardmarkør
+    if (markers.length === 0) {
+      markers = [{ latitude, longitude, title: "Valgt lokasjon" }];
+    }
+
+    markers.forEach((marker) => {
+      new mapboxgl.Marker({ color: "red" })
+        .setLngLat([marker.longitude, marker.latitude])
+        .setPopup(new mapboxgl.Popup().setText(marker.title || "Ukjent sted")) // Popup med tittel på objektet. Kan legge til mer også evt. 
+        .addTo(map);
+    });
+
+    return () => map.remove();
+  }, [latitude, longitude, markers]);
 
   return (
-    <div ref={mapContainerRef} style={{ width: "100%", height: "500px" }} />
+    <div ref={mapContainerRef} style={{ width: "100%", height: "400px", borderRadius: "8px" }} />
   );
 };
 

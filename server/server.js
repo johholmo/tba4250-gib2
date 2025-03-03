@@ -68,7 +68,17 @@ app.get('/api/conditions', async (req, res) => {
 // ✅ Get items
 app.get('/api/items', async (req, res) => {
   try {
-    const result = await pool.query("SELECT * FROM item;");
+    const result = await pool.query(
+      `SELECT item.*, 
+              category.categoryname, 
+              condition.conditionname, 
+              location.latitude, 
+              location.longitude 
+       FROM item 
+       JOIN category ON item.categoryid = category.categoryid 
+       JOIN condition ON item.conditionid = condition.conditionid 
+       JOIN location ON item.locationid = location.locationid;`
+    );
     res.json(result.rows);
   } catch (error) {
     console.error("Error fetching items:", error);
@@ -76,11 +86,22 @@ app.get('/api/items', async (req, res) => {
   }
 });
 
+
+
+
 // ✅ Get items published by user
 app.get('/api/items/published/:userID', async (req, res) => {
   const { userID } = req.params;
   try {
-    const result = await pool.query("SELECT * FROM item WHERE publishedBy = $1;", [userID]);
+    const result = await pool.query(
+      `SELECT item.itemid, item.itemname, item.imageurl, item.price, 
+              category.categoryname, condition.conditionname
+       FROM item 
+       JOIN category ON item.categoryid = category.categoryid 
+       JOIN condition ON item.conditionid = condition.conditionid 
+       WHERE item.publishedby = $1;`, 
+      [userID]
+    );
     res.json(result.rows);
   } catch (error) {
     console.error("Error fetching published items:", error);
@@ -88,11 +109,21 @@ app.get('/api/items/published/:userID', async (req, res) => {
   }
 });
 
+
+
 // ✅ Get items rented by user
 app.get('/api/items/rented/:userID', async (req, res) => {
   const { userID } = req.params;
   try {
-    const result = await pool.query("SELECT * FROM item WHERE rentedBy = $1;", [userID]);
+    const result = await pool.query(
+      `SELECT item.itemid, item.itemname, item.imageurl, item.price, 
+              category.categoryname, condition.conditionname
+       FROM item 
+       JOIN category ON item.categoryid = category.categoryid 
+       JOIN condition ON item.conditionid = condition.conditionid 
+       WHERE item.rentedby = $1;`, 
+      [userID]
+    );
     res.json(result.rows);
   } catch (error) {
     console.error("Error fetching rented items:", error);
@@ -100,22 +131,23 @@ app.get('/api/items/rented/:userID', async (req, res) => {
   }
 });
 
+
+
 // ✅ Get single item
 app.get('/api/items/:id', async (req, res) => {
   try {
     const { id } = req.params;
-
     const result = await pool.query(
-      `SELECT 
-        item.*,
-        users.username, 
-        condition.conditionname, 
-        category.categoryname
-      FROM item
-      LEFT JOIN users ON item.publishedby = users.userid
-      LEFT JOIN condition ON item.conditionid = condition.conditionid
-      LEFT JOIN category ON item.categoryid = category.categoryid
-      WHERE item.itemid = $1`, 
+      `SELECT item.*, 
+              category.categoryname, 
+              condition.conditionname, 
+              location.latitude, 
+              location.longitude 
+       FROM item 
+       JOIN category ON item.categoryid = category.categoryid 
+       JOIN condition ON item.conditionid = condition.conditionid 
+       JOIN location ON item.locationid = location.locationid 
+       WHERE item.itemid = $1;`, 
       [id]
     );
 
@@ -125,10 +157,12 @@ app.get('/api/items/:id', async (req, res) => {
 
     res.json(result.rows[0]);
   } catch (error) {
-    console.error("Error fetching item details:", error);
+    console.error("❌ Feil ved henting av objekt:", error);
     res.status(500).json({ error: "Internal Server Error" });
   }
 });
+
+
 
 
 
@@ -136,24 +170,104 @@ app.get('/api/items/:id', async (req, res) => {
 app.put('/api/items/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    const { itemname, itemdesc, price } = req.body;
+    const { itemname, itemdesc, price, categoryid, conditionid, available_from, available_to, latitude, longitude } = req.body;
 
-    // Update the item
-    const updatedItem = await pool.query(
-      `UPDATE item SET itemname = $1, itemdesc = $2, price = $3 WHERE itemid = $4 RETURNING *`,
-      [itemname, itemdesc, price, id]
+    // Oppdaterer item-tabellen
+    const updateItem = await pool.query(
+      `UPDATE item 
+       SET itemname = $1, itemdesc = $2, price = $3, categoryid = $4, conditionid = $5, available_from = $6, available_to = $7 
+       WHERE itemid = $8 RETURNING *;`,
+      [itemname, itemdesc, price, categoryid, conditionid, available_from, available_to, id]
     );
 
-    if (updatedItem.rows.length === 0) {
-      return res.status(404).json({ error: 'Item not found' });
+    if (updateItem.rowCount === 0) {
+      return res.status(404).json({ error: "Objektet ble ikke funnet" });
     }
 
-    res.json(updatedItem.rows[0]);
+    // Oppdaterer lokasjonstabellen
+    const updateLocation = await pool.query(
+      `UPDATE location 
+       SET latitude = $1, longitude = $2 
+       WHERE locationid = (SELECT locationid FROM item WHERE itemid = $3) RETURNING *;`,
+      [latitude, longitude, id]
+    );
+
+    res.json({ message: "Item updated successfully", item: updateItem.rows[0] });
   } catch (error) {
-    console.error('Error updating item:', error);
-    res.status(500).json({ error: 'Internal Server Error' });
+    console.error("Error updating item:", error);
+    res.status(500).json({ error: "Internal Server Error" });
   }
 });
+
+
+
+// Kan slette objekt
+app.delete('/api/items/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Slett først objektet fra `item`-tabellen (den har foreign key til `location`)
+    const deleteItem = await pool.query(`DELETE FROM item WHERE itemid = $1 RETURNING *`, [id]);
+
+    if (deleteItem.rowCount === 0) {
+      return res.status(404).json({ error: "Objektet ble ikke funnet" });
+    }
+
+    res.json({ message: "Objektet er slettet" });
+  } catch (error) {
+    console.error("Feil ved sletting av objekt:", error);
+    res.status(500).json({ error: "Internal Server Error" });
+  }
+});
+
+
+
+// Legg til lokasjon
+app.post('/api/items', upload.single('image'), async (req, res) => {
+  try {
+    const {
+      itemName, itemDesc, price, categoryID, conditionID,
+      publishedBy, available_from, available_to, latitude, longitude, address
+    } = req.body;
+
+    console.log("🔹 Mottatt fra frontend:", req.body); // Sjekk hva frontend sender!
+
+    let locationID;
+
+    const existingLocation = await pool.query(
+      `SELECT locationid FROM location WHERE latitude = $1 AND longitude = $2`,
+      [latitude, longitude]
+    );
+
+    if (existingLocation.rows.length > 0) {
+      locationID = existingLocation.rows[0].locationid;
+      console.log("📍 Eksisterende lokasjon funnet. Bruker locationID:", locationID);
+    } else {
+      const locationResult = await pool.query(
+        `INSERT INTO location (latitude, longitude, address) VALUES ($1, $2, $3) RETURNING locationid;`,
+        [latitude, longitude, address]
+      );
+      locationID = locationResult.rows[0].locationid;
+      console.log("📍 Ny lokasjon lagret med locationID:", locationID);
+    }
+
+    const itemResult = await pool.query(
+      `INSERT INTO item (itemname, itemdesc, price, categoryid, conditionid, publishedby, available_from, available_to, locationid) 
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *;`,
+      [itemName, itemDesc, price, categoryID, conditionID, publishedBy, available_from, available_to, locationID]
+    );
+
+    console.log("✅ Lagret objekt:", itemResult.rows[0]);
+
+    res.status(201).json({ message: "Item added successfully", item: itemResult.rows[0] });
+
+  } catch (error) {
+    console.error("❌ Feil ved lagring av objekt:", error);
+    res.status(500).json({ error: "Internal Server Error" });
+  }
+});
+
+
 
 
 

@@ -1,12 +1,15 @@
 import { useEffect, useState, useContext } from 'react';
 import { AuthContext } from '../../AuthContext';
-import ItemCard from '../../components/ItemCard';
+import ProductCard from '../../components/Productcard';
 import './myProfile.css';
 
 interface Item {
   itemid: number;
   itemname: string;
   imageurl: string | null;
+  price: number;
+  conditionname: string;
+  categoryname: string;
 }
 
 const MyProfile = () => {
@@ -40,13 +43,21 @@ const MyProfile = () => {
       <h2>Velkommen, {user?.username}!</h2>
 
       <div className="items-container">
-        {/* Published Items on the Left */}
+        {/* Publiserte annonser */}
         <section className="items-section">
           <h3>Publiserte annonser</h3>
           {publishedItems.length > 0 ? (
             <div className="items-grid">
               {publishedItems.map((item) => (
-                <ItemCard key={item.itemid} {...item} />
+                <ProductCard 
+                  key={item.itemid}
+                  itemid={item.itemid} 
+                  title={item.itemname} 
+                  price={item.price} 
+                  condition={item.conditionname || "Ukjent"} 
+                  category={item.categoryname || "Ukjent"} 
+                  imageurl={item.imageurl || ""}
+                />
               ))}
             </div>
           ) : (
@@ -54,13 +65,21 @@ const MyProfile = () => {
           )}
         </section>
 
-        {/* Rented Items on the Right */}
+        {/* Leide produkter */}
         <section className="items-section">
           <h3>Leide produkter</h3>
           {rentedItems.length > 0 ? (
             <div className="items-grid">
               {rentedItems.map((item) => (
-                <ItemCard key={item.itemid} {...item} />
+                <ProductCard 
+                  key={item.itemid}
+                  itemid={item.itemid} 
+                  title={item.itemname} 
+                  price={item.price} 
+                  condition={item.conditionname || "Ukjent"}  
+                  category={item.categoryname || "Ukjent"} 
+                  imageurl={item.imageurl || ""}
+                />
               ))}
             </div>
           ) : (
