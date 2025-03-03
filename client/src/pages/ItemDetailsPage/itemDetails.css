@@ -1,109 +1,118 @@
-.item-detail-container {
-    max-width: 1000px;
-    margin: 40px auto;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-  }
-  
-  .item-detail-content {
-    display: flex;
-    gap: 40px;
-    background: #f9f9f9;
-    padding: 20px;
-    border-radius: 10px;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
-    width: 100%;
-  }
-  
-  .item-image-container {
-    flex: 1;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    background: #ececec;
-    padding: 20px;
-    border-radius: 8px;
-  }
-  
-  .item-image {
-    max-width: 100%;
-    height: auto;
-    border-radius: 8px;
-  }
-  
-  .item-info {
-    flex: 2;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-  }
-  
-  .item-info h1 {
-    font-size: 24px;
-    margin-bottom: 10px;
-  }
-  
-  .item-price {
-    font-size: 28px;
-    font-weight: bold;
-    margin: 5px 0;
-  }
-  
-  .availability {
-    font-size: 14px;
-    color: gray;
-    margin-bottom: 10px;
-  }
-  
-  .owner-section {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  
-  .owner-name {
-    font-weight: bold;
-  }
-  
-  .description-box {
-    background: white;
-    padding: 15px;
-    border-radius: 8px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-  }
-  
-  .condition {
-    font-size: 14px;
-    font-weight: bold;
-    color: gray;
-    margin-top: 10px;
-  }
-  
-  .edit-buttons, .rent-button, .back-button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 10px;
-    margin-top: 15px;
-    background: black;
-    color: white;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: background 0.2s ease-in-out;
-  }
-  
-  .edit-buttons:hover, .rent-button:hover, .back-button:hover {
-    background: #333;
-  }
+.item-detail-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px;
+  width: 100%;
+}
 
-  .category, .condition {
-    font-size: 14px;
-    font-weight: bold;
-    color: gray;
-    margin-top: 5px;
-  }
-  
-  
+.back-button {
+  position: fixed;
+  top: 80px; /* Tilpasset for navbar */
+  left: 20px;
+  background: none;
+  border: none;
+  font-size: 16px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.owner-info {
+  position: absolute;
+  top: 80px; /* Tilpasset for navbar */
+  right: 20px;
+  text-align: right;
+}
+
+.owner-name {
+  font-weight: bold;
+}
+
+.content-container {
+  display: flex;
+  width: 80%;
+  max-width: 1200px;
+  gap: 40px;
+  align-items: flex-start;
+  margin-top: 30px;
+}
+
+.image-container {
+  flex: 1.2;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.item-image {
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.item-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+.item-title {
+  font-size: 28px;
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+
+.item-price {
+  font-size: 24px;
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+
+.availability, .category, .condition {
+  font-size: 16px;
+  color: gray;
+  margin-bottom: 5px;
+}
+
+.description-box {
+  background: white;
+  padding: 15px;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  margin-top: 10px;
+}
+
+.edit-button, .rent-button {
+  display: block;
+  width: 100%;
+  max-width: 200px;
+  padding: 12px;
+  margin-top: 15px;
+  background: black;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.2s ease-in-out;
+}
+
+.edit-button:hover, .rent-button:hover {
+  background: #333;
+}
+
+.map-container {
+  margin-top: 20px;
+  width: 100%;
+  max-width: 800px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.map-title {
+  font-size: 1.2rem;
+  font-weight: bold;
+  margin-bottom: 10px;
+  text-align: center;
+}

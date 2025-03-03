@@ -1,55 +1,97 @@
+import { useNavigate } from "react-router-dom";
 import Card from "@mui/material/Card";
-import CardActions from "@mui/material/CardActions";
 import CardContent from "@mui/material/CardContent";
 import Typography from "@mui/material/Typography";
+import CardActionArea from "@mui/material/CardActionArea";
+import Box from "@mui/material/Box";
 
 interface ProductCardProps {
+  itemid: number;
   title: string;
   price: number;
   condition: string;
+  category?: string;
+  imageurl?: string | null;
 }
 
 export default function ProductCard({
+  itemid,
   title,
   price,
   condition,
+  category,
+  imageurl,
 }: ProductCardProps) {
+  const navigate = useNavigate();
+
   return (
     <Card
       sx={{
-        minWidth: 140,
         display: "flex",
-        justifyContent: "center",
-        flexDirection: "column",
+        flexDirection: "row", // Bildet til venstre, tekst til høyre
         alignItems: "center",
+        width: "100%",
+        maxWidth: 400,
         margin: "10px",
-        marginBottom: "25px",
-        boxShadow: "0 4px 8px 0 rgba(0,0,0,0.2)",
+        boxShadow: "0 4px 8px rgba(0,0,0,0.2)",
         borderRadius: "10px",
+        cursor: "pointer",
+        overflow: "hidden",
       }}
+      onClick={() => navigate(`/item/${itemid}`)}
     >
-      <CardContent
-        sx={{
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-        }}
-      >
-        <Typography gutterBottom sx={{ fontSize: 20, fontFamily: "Helvetica" }}>
-          {title}
-        </Typography>
-        <Typography
-          sx={{ marginTop: "10px", fontSize: 14, fontFamily: "sans-serif" }}
+      <CardActionArea sx={{ display: "flex", width: "100%" }}>
+        {/* Bildet vises kun hvis det finnes */}
+        {imageurl ? (
+          <Box
+            sx={{
+              width: 120,
+              height: 120,
+              flexShrink: 0,
+            }}
+          >
+            <img
+              src={`http://localhost:8080${imageurl}`}
+              alt={title}
+              style={{
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+                borderTopLeftRadius: "10px",
+                borderBottomLeftRadius: "10px",
+              }}
+              onError={(e) => (e.currentTarget.src = "/placeholder.png")}
+            />
+          </Box>
+        ) : null}
+
+        <CardContent
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "center",
+            alignItems: imageurl ? "flex-start" : "center", // Midtstiller hvis ingen bilde
+            flexGrow: 1,
+            padding: "10px 15px",
+            textAlign: imageurl ? "left" : "center", // Midtstiller tekst hvis ingen bilde
+          }}
         >
-          Pris: {price} NOK
-        </Typography>
-        <Typography
-          sx={{ marginTop: "10px", fontSize: 14, fontFamily: "sans-serif" }}
-        >
-          Tilstand: {condition}
-        </Typography>
-      </CardContent>
-      <CardActions></CardActions>
+          <Typography sx={{ fontSize: 18, fontWeight: "bold" }}>
+            {title}
+          </Typography>
+          <Typography sx={{ fontSize: 14, color: "#555" }}>
+            Pris: {price} NOK
+          </Typography>
+          <Typography sx={{ fontSize: 14, color: "#777", fontStyle: "italic" }}>
+            Tilstand: {condition}
+          </Typography>
+          {category && (
+            <Typography sx={{ fontSize: 14, color: "#888", fontStyle: "italic" }}>
+              Kategori: {category}
+            </Typography>
+          )}
+        </CardContent>
+      </CardActionArea>
     </Card>
   );
 }
