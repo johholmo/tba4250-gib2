@@ -199,8 +199,8 @@ const ItemDetail = () => {
   }
 
   const isOwner = user?.userID === item.publishedby;
-
-  const isRented = item.rentedby != null && item.rentedby !== 0 && item.rentedby !== undefined;
+  const isRented = item.rentedby != null && item.rentedby !== 0;
+  const isLoggedIn = user != null;
 
   return (
     <div className="item-detail-page">
@@ -213,7 +213,7 @@ const ItemDetail = () => {
               src={`http://localhost:8080${item.imageurl}`}
               alt={item.itemname}
               className="item-image"
-              onError={(e) => e.currentTarget.style.display = "none"}
+              onError={(e) => (e.currentTarget.style.display = "none")}
             />
           )}
         </div>
@@ -283,11 +283,13 @@ const ItemDetail = () => {
               </select>
 
               <LocationPicker
-                onSelect={(lat, lng) => setFormData((prev) => ({
-                  ...prev,
-                  latitude: lat,
-                  longitude: lng,
-                }))}
+                onSelect={(lat, lng) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    latitude: lat,
+                    longitude: lng,
+                  }))
+                }
               />
 
               <button className="save-button" onClick={handleUpdate}>OK</button>
@@ -319,14 +321,18 @@ const ItemDetail = () => {
                 <button className="edit-button" onClick={() => setIsEditing(true)}>
                   Rediger
                 </button>
-              ) : (
-                <button
-                  className="rent-button"
-                  onClick={handleRent}
+              ) : isLoggedIn ? (
+                <button 
+                  className="rent-button" 
+                  onClick={handleRent} 
                   disabled={isRented}
                 >
                   {isRented ? "Allerede utleid" : "Lei meg!"}
                 </button>
+              ) : (
+                <p className="not-logged-in">
+                  Du må være logget inn for å kunne leie et objekt
+                </p>
               )}
             </>
           )}
