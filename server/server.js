@@ -133,6 +133,53 @@ app.get('/api/items/rented/:userID', async (req, res) => {
 
 
 
+// Get items based on category and date (må utvides til fuzzy/prioriteringer også)
+app.get('/api/items/search', async (req, res) => {
+  try {
+    let { category, startDate, endDate } = req.query;
+
+    if (category && isNaN(category)) {
+      const catResult = await pool.query(
+        "SELECT categoryid FROM category WHERE categoryname = $1",
+        [category]
+      );
+      if (catResult.rows.length === 0) {
+        return res.status(400).json({ error: "Ugyldig kategori" });
+      }
+      category = catResult.rows[0].categoryid;
+    }
+
+    const categoryInt = category ? Number(category) : null;
+
+    // If user didn't pick a start/end date, treat them as null
+    if (!startDate) startDate = null;
+    if (!endDate) endDate = null;
+
+    const result = await pool.query(`
+      SELECT i.*, c.categoryname, con.conditionname, l.latitude, l.longitude
+      FROM item i
+      JOIN category c ON i.categoryid = c.categoryid
+      JOIN condition con ON i.conditionid = con.conditionid
+      JOIN location l ON i.locationid = l.locationid
+      WHERE ($1::int IS NULL OR i.categoryid = $1)
+        AND ($2::date IS NULL OR i.available_from <= $2)
+        AND ($3::date IS NULL OR i.available_to >= $3)
+    `, [
+      categoryInt,
+      endDate === '' ? null : endDate,
+      startDate === '' ? null : startDate
+    ]);
+
+    res.json(result.rows);
+  } catch (error) {
+    console.error("❌ Feil ved søk:", error);
+    res.status(500).json({ error: "Intern serverfeil" });
+  }
+});
+
+
+
+
 // ✅ Get single item
 app.get('/api/items/:id', async (req, res) => {
   try {
@@ -161,6 +208,11 @@ app.get('/api/items/:id', async (req, res) => {
     res.status(500).json({ error: "Internal Server Error" });
   }
 });
+
+
+
+
+
 
 
 
@@ -219,6 +271,34 @@ app.delete('/api/items/:id', async (req, res) => {
     res.status(500).json({ error: "Internal Server Error" });
   }
 });
+
+
+// ✅ Rent an item
+app.put('/api/items/:id/rent', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { rentedBy } = req.body;
+
+    // Set the item to be rented by user
+    const result = await pool.query(
+      `UPDATE item
+       SET rentedby = $1
+       WHERE itemid = $2
+       RETURNING *`,
+      [rentedBy, id]
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: "Item not found" });
+    }
+
+    res.json({ message: "Item rented successfully", item: result.rows[0] });
+  } catch (error) {
+    console.error("Error renting item:", error);
+    res.status(500).json({ error: "Internal Server Error" });
+  }
+});
+
 
 
 

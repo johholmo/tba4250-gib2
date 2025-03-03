@@ -20,13 +20,9 @@ const Map = ({ latitude, longitude, markers = [] }: MapProps) => {
       container: mapContainerRef.current,
       style: "mapbox://styles/mapbox/streets-v12",
       center: [longitude, latitude],
-      zoom: 14, 
+      zoom: 12, 
     });
 
-    // Hvis ingen markører er sendt inn, lag en standardmarkør
-    if (markers.length === 0) {
-      markers = [{ latitude, longitude, title: "Valgt lokasjon" }];
-    }
 
     markers.forEach((marker) => {
       new mapboxgl.Marker({ color: "red" })
