@@ -7,7 +7,7 @@ import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import TextField from "@mui/material/TextField";
 import dayjs, { Dayjs } from "dayjs";
 import "dayjs/locale/nb";
-import ProductCard from '../../components/Productcard';
+import ProductCard from "../../components/Productcard";
 import {
   Box,
   ToggleButton,
@@ -26,19 +26,23 @@ interface Item {
   longitude: number | null;
 }
 
+interface Category {
+  categoryid: number;
+  categoryname: string;
+}
+
 const Home = () => {
   const [items, setItems] = useState<Item[]>([]);
-  const [startDate, setStartDate] = useState<Dayjs | null>(dayjs("2025-03-21"));
-  const [endDate, setEndDate] = useState<Dayjs | null>(dayjs("2025-03-23"));
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [startDate, setStartDate] = useState<Dayjs | null>(null);
+  const [endDate, setEndDate] = useState<Dayjs | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchItems = async () => {
       try {
         const response = await fetch("http://localhost:8080/api/items");
-        if (!response.ok) {
-          throw new Error("Kunne ikke hente objekter");
-        }
+        if (!response.ok) throw new Error("Kunne ikke hente objekter");
         const data = await response.json();
         setItems(data);
       } catch (error) {
@@ -46,20 +50,45 @@ const Home = () => {
       }
     };
 
+    const fetchCategories = async () => {
+      try {
+        const response = await fetch("http://localhost:8080/api/categories");
+        if (!response.ok) throw new Error("Kunne ikke hente kategorier");
+        const data = await response.json();
+        setCategories(data);
+      } catch (error) {
+        console.error("Feil ved henting av kategorier:", error);
+      }
+    };
+
     fetchItems();
+    fetchCategories();
   }, []);
 
-  const handleCategoryChange = (
-    _event: React.MouseEvent<HTMLElement>,
-    newCategory: string | null
-  ) => {
-    if (newCategory !== null) {
-      setSelectedCategory(newCategory);
+  const handleSearch = async () => {
+    // If no dates, pass empty
+    const start = startDate ? startDate.format("YYYY-MM-DD") : "";
+    const end = endDate ? endDate.format("YYYY-MM-DD") : "";
+    const selectedCategoryObj = categories.find(c => c.categoryname === selectedCategory);
+    const categoryID = selectedCategoryObj ? selectedCategoryObj.categoryid : null;
+
+    const queryParams = new URLSearchParams({
+      ...(categoryID && { category: categoryID.toString() }),
+      ...(start && { startDate: start }),
+      ...(end && { endDate: end }),
+    });
+    try {
+      const response = await fetch(`http://localhost:8080/api/items/search?${queryParams}`);
+      if (!response.ok) throw new Error("Kunne ikke hente søkte objekter");
+      const data = await response.json();
+      setItems(data); 
+    } catch (error) {
+      console.error("Feil ved søk:", error);
     }
   };
 
   const mapMarkers = items
-    .filter(item => item.latitude !== null && item.longitude !== null)
+    .filter(item => item.latitude != null && item.longitude != null)
     .map(item => ({
       latitude: item.latitude!,
       longitude: item.longitude!,
@@ -98,15 +127,15 @@ const Home = () => {
               className="category-buttons"
               value={selectedCategory}
               exclusive
-              onChange={handleCategoryChange}
+              onChange={(_, newCategory) => setSelectedCategory(newCategory)}
             >
-              {["Sport", "Rengjøring", "Klær", "Verktøy", "Bøker"].map(
-                (category) => (
+              {categories.length > 0 ? (
+                categories.map(cat => (
                   <ToggleButton
                     className="category-button"
-                    key={category}
-                    value={category}
-                    selected={selectedCategory === category}
+                    key={cat.categoryid}
+                    value={cat.categoryname}
+                    selected={selectedCategory === cat.categoryname}
                     sx={{
                       "&.Mui-selected": {
                         backgroundColor: "#82ac85",
@@ -114,24 +143,31 @@ const Home = () => {
                       },
                     }}
                   >
-                    {category}
+                    {cat.categoryname}
                   </ToggleButton>
-                )
+                ))
+              ) : (
+                <p>Laster kategorier...</p>
               )}
             </ToggleButtonGroup>
           </Box>
-          <button className="search-button">Søk etter utleieobjekter</button>
+
+          <button className="search-button" onClick={handleSearch}>
+            Søk etter utleieobjekter
+          </button>
         </div>
+
         <div className="object-sliders">
           <Slidercard />
         </div>
       </div>
+
       <div className="content">
         <div className="map-container">
           <Map 
             latitude={63.4305} 
             longitude={10.3951} 
-            markers={mapMarkers} 
+            markers={mapMarkers}
           />
         </div>
         <div className="product-results">
@@ -140,13 +176,13 @@ const Home = () => {
             <p>Ingen utleieobjekter funnet.</p>
           ) : (
             items.map((item) => (
-              <ProductCard 
+              <ProductCard
                 key={item.itemid}
-                itemid={item.itemid} 
-                title={item.itemname} 
-                price={item.price} 
-                condition={item.conditionname}  
-                category={item.categoryname}  
+                itemid={item.itemid}
+                title={item.itemname}
+                price={item.price}
+                condition={item.conditionname}
+                category={item.categoryname}
                 imageurl={item.imageurl || ""}
               />
             ))
