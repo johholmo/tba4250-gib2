@@ -33,11 +33,12 @@ interface Condition {
 }
 
 const ItemDetail = () => {
-  const { user } = useContext(AuthContext)!; 
+  const { user } = useContext(AuthContext)!;
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
   const [item, setItem] = useState<Item | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
   const [conditions, setConditions] = useState<Condition[]>([]);
@@ -65,7 +66,6 @@ const ItemDetail = () => {
         data.available_to = data.available_to ? data.available_to.split("T")[0] : "Ubestemt";
 
         setItem(data);
-
         setFormData({
           itemname: data.itemname,
           itemdesc: data.itemdesc,
@@ -131,20 +131,19 @@ const ItemDetail = () => {
     }
   };
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+  const handleInputChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
+  ) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
   const handleUpdate = async () => {
     try {
-      console.log("📝 Sender oppdatering:", formData);
-
       const response = await fetch(`http://localhost:8080/api/items/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(formData),
       });
-
       if (response.ok) {
         await fetchItemDetails();
         setIsEditing(false);
@@ -163,7 +162,7 @@ const ItemDetail = () => {
       });
       if (response.ok) {
         navigate("/confirmation", {
-          state: { 
+          state: {
             message: "Annonsen din er blitt slettet",
             description: ""
           },
@@ -185,12 +184,33 @@ const ItemDetail = () => {
         body: JSON.stringify({ rentedBy: user.userID }),
       });
       if (response.ok) {
-        await fetchItemDetails(); 
+        await fetchItemDetails();
+        setMessage(`Objektet er nå leid av deg.`);
       } else {
         throw new Error("Failed to rent item");
       }
     } catch (error) {
       console.error("Error renting item:", error);
+    }
+  };
+
+  const handleCancelRent = async () => {
+    if (!user) return;
+    try {
+      const response = await fetch(`http://localhost:8080/api/items/${id}/rent`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rentedBy: null }),
+      });
+
+      if (response.ok) {
+        await fetchItemDetails();
+          setMessage(`Du har avbestilt leien.`);
+      } else {
+        throw new Error("Failed to cancel renting");
+      }
+    } catch (error) {
+      console.error("Error canceling rent:", error);
     }
   };
 
@@ -322,19 +342,32 @@ const ItemDetail = () => {
                   Rediger
                 </button>
               ) : isLoggedIn ? (
-                <button 
-                  className="rent-button" 
-                  onClick={handleRent} 
-                  disabled={isRented}
-                >
-                  {isRented ? "Allerede utleid" : "Lei meg!"}
-                </button>
+                <>
+                  {isRented ? (
+                    item.rentedby === user?.userID ? (
+                      <button className="rent-button" onClick={handleCancelRent}>
+                        Avbestill
+                      </button>
+                    ) : (
+                      <p>Allerede utleid</p>
+                    )
+                  ) : (
+                    <button className="rent-button" onClick={handleRent}>
+                      Lei meg!
+                    </button>
+                  )}
+                </>
               ) : (
                 <p className="not-logged-in">
                   Du må være logget inn for å kunne leie et objekt
                 </p>
               )}
             </>
+          )}
+          {message && (
+            <p className="message" style={{ marginTop: "10px", color: "green" }}>
+              {message}
+            </p>
           )}
         </div>
       </div>
