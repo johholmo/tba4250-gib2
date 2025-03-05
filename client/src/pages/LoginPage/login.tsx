@@ -7,7 +7,7 @@ import './login.css'; // Import the CSS file
 
 const Login = () => {
   const { login } = useContext(AuthContext)!; // Use authentication context
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
@@ -17,10 +17,10 @@ const Login = () => {
     setError(null); // Clear previous errors
 
     try {
-      await login(email, password);
+      await login(username, password);
       navigate('/'); // Redirect to home after successful login
     } catch (err: any) {
-      setError('Feil e-post eller passord.');
+      setError('Feil brukernavn eller passord.');
     }
   };
 
@@ -30,12 +30,12 @@ const Login = () => {
         <h2 className="login-title">Logg inn</h2>
         <form onSubmit={handleSubmit} className="login-form">
           <div className="form-group">
-            <label htmlFor="email">Epostadresse</label>
+            <label htmlFor="username">Brukernavn</label>
             <input
-              type="email"
-              id="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              type="text"
+              id="username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
               required
             />
           </div>

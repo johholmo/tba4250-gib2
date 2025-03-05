@@ -418,29 +418,39 @@ app.post('/api/register', async (req, res) => {
 // ✅ User Login (Sign-in)
 app.post('/api/login', async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { username, password } = req.body;
 
-    // Check if user exists
-    const user = await pool.query('SELECT * FROM Users WHERE email = $1', [email]);
+    // Look up user by username
+    const user = await pool.query('SELECT * FROM users WHERE username = $1', [username]);
     if (user.rowCount === 0) {
-      return res.status(400).json({ error: "Feil e-post eller passord." });
+      return res.status(400).json({ error: "Feil brukernavn eller passord." });
     }
 
     // Compare passwords
     const validPassword = await bcrypt.compare(password, user.rows[0].password);
     if (!validPassword) {
-      return res.status(400).json({ error: "Feil e-post eller passord." });
+      return res.status(400).json({ error: "Feil brukernavn eller passord." });
     }
 
-    // Generate JWT token
-    const token = jwt.sign({ userID: user.rows[0].userid }, process.env.JWT_SECRET, { expiresIn: "1h" });
+    const token = jwt.sign(
+      { userID: user.rows[0].userid },
+      process.env.JWT_SECRET,
+      { expiresIn: "1h" }
+    );
 
-    res.json({ token, user: { userID: user.rows[0].userid, username: user.rows[0].username } });
+    res.json({ 
+      token, 
+      user: { 
+        userID: user.rows[0].userid,
+        username: user.rows[0].username
+      } 
+    });
   } catch (error) {
     console.error("Login error:", error);
     res.status(500).json({ error: "Internal Server Error" });
   }
 });
+
 
 
 const authenticateToken = (req, res, next) => {
