@@ -274,29 +274,90 @@ app.delete('/api/items/:id', async (req, res) => {
 
 
 // ✅ Rent an item
-app.put('/api/items/:id/rent', async (req, res) => {
+app.post("/api/items/:id/rentals", async (req, res) => {
   try {
-    const { id } = req.params;
-    const { rentedBy } = req.body; 
+    const { id } = req.params; // itemid
+    const { renterid, startDate, endDate } = req.body;
 
-    const result = await pool.query(
-      `UPDATE item
-       SET rentedby = $1
-       WHERE itemid = $2
-       RETURNING *`,
-      [rentedBy, id]
-    );
-
-    if (result.rowCount === 0) {
+    const itemCheck = await pool.query(`
+      SELECT available_from, available_to
+      FROM item
+      WHERE itemid = $1
+    `, [id]);
+    if (itemCheck.rowCount === 0) {
       return res.status(404).json({ error: "Item not found" });
     }
+    const { available_from, available_to } = itemCheck.rows[0];
+    if (startDate < available_from || endDate > available_to) {
+      return res.status(400).json({ error: "Datoene er utenfor tilgjengelig periode" });
+    }
 
-    res.json({ message: "Item updated successfully", item: result.rows[0] });
+    const overlap = await pool.query(`
+      SELECT 1 
+      FROM rentals
+      WHERE itemid = $1
+        AND (startdate, enddate) OVERLAPS ($2, $3)
+    `, [id, startDate, endDate]);
+    if (overlap.rowCount > 0) {
+      return res.status(400).json({ error: "Det er dessverre ikke mulig å leie objektet i denne perioden. " });
+    }
+
+    const insert = await pool.query(`
+      INSERT INTO rentals (itemid, renterid, startdate, enddate)
+      VALUES ($1, $2, $3, $4)
+      RETURNING *
+    `, [id, renterid, startDate, endDate]);
+
+    res.json({ message: "Period rented successfully", rental: insert.rows[0] });
+  } catch (err) {
+    console.error("Error renting item:", err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+
+app.delete('/api/rentals/:rentalID', async (req, res) => {
+  const { rentalID } = req.params;
+  const deleteRes = await pool.query(`
+    DELETE FROM rentals
+    WHERE rentalid = $1
+    RETURNING *
+  `, [rentalID]);
+
+  if (deleteRes.rowCount === 0) {
+    return res.status(404).json({ error: 'Rental not found' });
+  }
+  res.json({ message: 'Rental canceled', rental: deleteRes.rows[0] });
+});
+
+
+// get rentals
+app.get('/api/rentals', async (req, res) => {
+  try {
+    const { userID } = req.query;
+
+    // We assume your rentals table has: rentalid, itemid, renterid, startdate, enddate
+    // Then we join with item to get item info
+    const query = `
+      SELECT i.itemid, i.itemname, i.itemdesc, i.imageurl, i.price,
+             c.categoryname, con.conditionname,
+             r.startdate, r.enddate
+      FROM rentals r
+      JOIN item i ON r.itemid = i.itemid
+      JOIN category c ON i.categoryid = c.categoryid
+      JOIN condition con ON i.conditionid = con.conditionid
+      WHERE r.renterid = $1
+      ORDER BY r.startdate DESC
+    `;
+
+    const rentals = await pool.query(query, [userID]);
+    res.json(rentals.rows);
   } catch (error) {
-    console.error("Error updating item rentedBy:", error);
+    console.error("Error fetching rentals:", error);
     res.status(500).json({ error: "Internal Server Error" });
   }
 });
+
 
 
 

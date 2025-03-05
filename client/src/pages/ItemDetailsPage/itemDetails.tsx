@@ -1,5 +1,8 @@
 import { useEffect, useState, useContext } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { DatePicker, LocalizationProvider } from "@mui/x-date-pickers";
+import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import dayjs, { Dayjs } from "dayjs";
 import { AuthContext } from "../../AuthContext";
 import Map from "../../components/Map";
 import LocationPicker from "../../components/LocationPicker";
@@ -19,7 +22,6 @@ interface Item {
   username: string;
   longitude: number;
   latitude: number;
-  rentedby?: number | null;
 }
 
 interface Category {
@@ -36,24 +38,14 @@ const ItemDetail = () => {
   const { user } = useContext(AuthContext)!;
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-
   const [item, setItem] = useState<Item | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
   const [conditions, setConditions] = useState<Condition[]>([]);
-
-  const [formData, setFormData] = useState({
-    itemname: "",
-    itemdesc: "",
-    price: 0,
-    available_from: "",
-    available_to: "",
-    categoryid: 0,
-    conditionid: 0,
-    latitude: 0,
-    longitude: 0,
-  });
+  const [rentStart, setRentStart] = useState<Dayjs | null>(null);
+  const [rentEnd, setRentEnd] = useState<Dayjs | null>(null);
+  const [rentalID, setRentalID] = useState<number | null>(null);
 
   useEffect(() => {
     const fetchItemDetails = async () => {
@@ -66,149 +58,81 @@ const ItemDetail = () => {
         data.available_to = data.available_to ? data.available_to.split("T")[0] : "Ubestemt";
 
         setItem(data);
-        setFormData({
-          itemname: data.itemname,
-          itemdesc: data.itemdesc,
-          price: data.price,
-          available_from: data.available_from,
-          available_to: data.available_to,
-          categoryid: data.categoryid,
-          conditionid: data.conditionid,
-          latitude: data.latitude,
-          longitude: data.longitude,
-        });
       } catch (error) {
         console.error("Error fetching item:", error);
       }
     };
 
-    const fetchCategoriesAndConditions = async () => {
+    const fetchUserRental = async () => {
+      if (!user) return;
+
       try {
-        const [catRes, condRes] = await Promise.all([
-          fetch("http://localhost:8080/api/categories"),
-          fetch("http://localhost:8080/api/conditions"),
-        ]);
+        const response = await fetch(`http://localhost:8080/api/rentals?userID=${user.userID}&itemID=${id}`);
+        if (!response.ok) throw new Error("Could not fetch rental details");
 
-        const [catData, condData] = await Promise.all([
-          catRes.json(),
-          condRes.json(),
-        ]);
-
-        setCategories(catData);
-        setConditions(condData);
+        const rentalData = await response.json();
+        if (rentalData.length > 0) {
+          setRentalID(rentalData[0].rentalid);
+          setRentStart(dayjs(rentalData[0].startdate));
+          setRentEnd(dayjs(rentalData[0].enddate));
+        }
       } catch (error) {
-        console.error("Error fetching categories or conditions:", error);
+        console.error("Error fetching rental:", error);
       }
     };
 
     fetchItemDetails();
-    fetchCategoriesAndConditions();
-  }, [id]);
+    fetchUserRental();
+  }, [id, user]);
 
-  const fetchItemDetails = async () => {
+  const handleSubRangeRent = async () => {
+    if (!user || !rentStart || !rentEnd) return;
+
     try {
-      const response = await fetch(`http://localhost:8080/api/items/${id}`);
-      if (!response.ok) throw new Error("Could not fetch item details");
+      const startDate = rentStart.format("YYYY-MM-DD");
+      const endDate = rentEnd.format("YYYY-MM-DD");
+
+      const response = await fetch(`http://localhost:8080/api/items/${id}/rentals`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          renterid: user.userID,
+          startDate,
+          endDate,
+        }),
+      });
+
+      if (!response.ok) {
+        const errData = await response.json();
+        setMessage(errData.error || "Kunne ikke leie for valgt periode.");
+        return;
+      }
+
       const data = await response.json();
-
-      data.available_from = data.available_from.split("T")[0];
-      data.available_to = data.available_to ? data.available_to.split("T")[0] : "Ubestemt";
-
-      setItem(data);
-      setFormData({
-        itemname: data.itemname,
-        itemdesc: data.itemdesc,
-        price: data.price,
-        available_from: data.available_from,
-        available_to: data.available_to,
-        categoryid: data.categoryid,
-        conditionid: data.conditionid,
-        latitude: data.latitude,
-        longitude: data.longitude,
-      });
-    } catch (error) {
-      console.error("Error fetching item:", error);
-    }
-  };
-
-  const handleInputChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
-  ) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
-
-  const handleUpdate = async () => {
-    try {
-      const response = await fetch(`http://localhost:8080/api/items/${id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
-      });
-      if (response.ok) {
-        await fetchItemDetails();
-        setIsEditing(false);
-      } else {
-        throw new Error("Failed to update item");
+      if (data.rental?.rentalid) {
+        setRentalID(data.rental.rentalid);
       }
-    } catch (error) {
-      console.error("Error updating item:", error);
-    }
-  };
 
-  const handleDelete = async () => {
-    try {
-      const response = await fetch(`http://localhost:8080/api/items/${id}`, {
-        method: "DELETE",
-      });
-      if (response.ok) {
-        navigate("/confirmation", {
-          state: {
-            message: "Annonsen din er blitt slettet",
-            description: ""
-          },
-        });
-      } else {
-        throw new Error("Kunne ikke slette objektet");
-      }
-    } catch (error) {
-      console.error("Feil ved sletting av objekt:", error);
-    }
-  };
-
-  const handleRent = async () => {
-    if (!user) return;
-    try {
-      const response = await fetch(`http://localhost:8080/api/items/${id}/rent`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rentedBy: user.userID }),
-      });
-      if (response.ok) {
-        await fetchItemDetails();
-        setMessage(`Objektet er nå leid av deg.`);
-      } else {
-        throw new Error("Failed to rent item");
-      }
+      setMessage(`Du har leid objektet i perioden ${startDate} til ${endDate}!`);
     } catch (error) {
       console.error("Error renting item:", error);
+      setMessage("Feil ved leie av objektet.");
     }
   };
 
   const handleCancelRent = async () => {
-    if (!user) return;
-    try {
-      const response = await fetch(`http://localhost:8080/api/items/${id}/rent`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rentedBy: null }),
-      });
+    if (!user || rentalID == null) return;
 
-      if (response.ok) {
-        await fetchItemDetails();
-          setMessage(`Du har avbestilt leien.`);
-      } else {
-        throw new Error("Failed to cancel renting");
-      }
+    try {
+      const response = await fetch(`http://localhost:8080/api/rentals/${rentalID}`, {
+        method: "DELETE"
+      });
+      if (!response.ok) throw new Error("Failed to cancel");
+
+      setRentalID(null);
+      setRentStart(null);
+      setRentEnd(null);
+      setMessage("Du har avbestilt leien.");
     } catch (error) {
       console.error("Error canceling rent:", error);
     }
@@ -219,8 +143,7 @@ const ItemDetail = () => {
   }
 
   const isOwner = user?.userID === item.publishedby;
-  const isRented = item.rentedby != null && item.rentedby !== 0;
-  const isLoggedIn = user != null;
+  const hasActiveRental = rentalID !== null;
 
   return (
     <div className="item-detail-page">
@@ -239,131 +162,65 @@ const ItemDetail = () => {
         </div>
 
         <div className="item-info">
-          {isEditing ? (
+          <h1 className="item-title">{item.itemname}</h1>
+          <p className="item-price">kr {item.price}</p>
+          <p className="availability">
+            Tilgjengelig: {item.available_from} - {item.available_to}
+          </p>
+
+          <div className="description-box">
+            <p><strong>Beskrivelse</strong></p>
+            <p>{item.itemdesc}</p>
+          </div>
+
+          {isOwner ? (
+            <button className="edit-button" onClick={() => setIsEditing(true)}>
+              Rediger
+            </button>
+          ) : user ? (
             <>
-              <input
-                type="text"
-                name="itemname"
-                value={formData.itemname}
-                onChange={handleInputChange}
-                className="edit-input"
-              />
-              <input
-                type="number"
-                name="price"
-                value={formData.price}
-                onChange={handleInputChange}
-                className="edit-input"
-              />
-              <input
-                type="date"
-                name="available_from"
-                value={formData.available_from}
-                onChange={handleInputChange}
-                className="edit-input"
-              />
-              <input
-                type="date"
-                name="available_to"
-                value={formData.available_to}
-                onChange={handleInputChange}
-                className="edit-input"
-              />
-              <textarea
-                name="itemdesc"
-                value={formData.itemdesc}
-                onChange={handleInputChange}
-                className="edit-textarea"
-              />
-
-              <select
-                name="categoryid"
-                value={formData.categoryid}
-                onChange={handleInputChange}
-                className="edit-input"
-              >
-                {categories.map((cat) => (
-                  <option key={cat.categoryid} value={cat.categoryid}>
-                    {cat.categoryname}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                name="conditionid"
-                value={formData.conditionid}
-                onChange={handleInputChange}
-                className="edit-input"
-              >
-                {conditions.map((cond) => (
-                  <option key={cond.conditionid} value={cond.conditionid}>
-                    {cond.conditionname}
-                  </option>
-                ))}
-              </select>
-
-              <LocationPicker
-                onSelect={(lat, lng) =>
-                  setFormData((prev) => ({
-                    ...prev,
-                    latitude: lat,
-                    longitude: lng,
-                  }))
-                }
-              />
-
-              <button className="save-button" onClick={handleUpdate}>OK</button>
-              <button className="cancel-button" onClick={() => setIsEditing(false)}>Avbryt</button>
-              <button className="delete-button" onClick={handleDelete}>Slett</button>
-            </>
-          ) : (
-            <>
-              <h1 className="item-title">{item.itemname}</h1>
-              <p className="item-price">kr {item.price}</p>
-              <p className="availability">
-                Tilgjengelig: {item.available_from} - {item.available_to}
-              </p>
-              <p className="category">
-                <strong>Kategori:</strong>{" "}
-                {categories.find(c => c.categoryid === item.categoryid)?.categoryname || "Ukjent"}
-              </p>
-              <p className="condition">
-                <strong>Tilstand:</strong>{" "}
-                {conditions.find(c => c.conditionid === item.conditionid)?.conditionname || "Ukjent"}
-              </p>
-
-              <div className="description-box">
-                <p><strong>Beskrivelse</strong></p>
-                <p>{item.itemdesc}</p>
-              </div>
-
-              {isOwner ? (
-                <button className="edit-button" onClick={() => setIsEditing(true)}>
-                  Rediger
-                </button>
-              ) : isLoggedIn ? (
-                <>
-                  {isRented ? (
-                    item.rentedby === user?.userID ? (
-                      <button className="rent-button" onClick={handleCancelRent}>
-                        Avbestill
-                      </button>
-                    ) : (
-                      <p>Allerede utleid</p>
-                    )
-                  ) : (
-                    <button className="rent-button" onClick={handleRent}>
-                      Lei meg!
-                    </button>
-                  )}
-                </>
-              ) : (
-                <p className="not-logged-in">
-                  Du må være logget inn for å kunne leie et objekt
+              {hasActiveRental ? (
+                <div>
+                <p className="rental-period">
+                Du har allerede leid objektet fra {rentStart?.format("YYYY-MM-DD")} til {rentEnd?.format("YYYY-MM-DD")}
                 </p>
+                <button className="rent-button" onClick={handleCancelRent}>
+                  Avbestill
+                </button>
+                </div>
+              ) : (
+                <>
+                  <LocalizationProvider dateAdapter={AdapterDayjs}>
+                    <div style={{ marginTop: "1rem", display: "flex", gap: "0.5rem" }}>
+                      <DatePicker
+                        label="Startdato"
+                        value={rentStart}
+                        onChange={setRentStart}
+                      />
+                      <DatePicker
+                        label="Sluttdato"
+                        value={rentEnd}
+                        onChange={setRentEnd}
+                      />
+                    </div>
+                  </LocalizationProvider>
+
+                  <button
+                    className="rent-button"
+                    onClick={handleSubRangeRent}
+                    style={{ marginTop: "1rem" }}
+                  >
+                    Lei i valgt periode
+                  </button>
+                </>
               )}
             </>
+          ) : (
+            <p className="not-logged-in">
+              Du må være logget inn for å kunne leie et objekt
+            </p>
           )}
+
           {message && (
             <p className="message" style={{ marginTop: "10px", color: "green" }}>
               {message}
@@ -371,17 +228,6 @@ const ItemDetail = () => {
           )}
         </div>
       </div>
-
-      {!isEditing && item.latitude && item.longitude && (
-        <div className="map-container">
-          <h3 className="map-title">Objektets plassering</h3>
-          <Map
-            latitude={item.latitude}
-            longitude={item.longitude}
-            markers={[{ latitude: item.latitude, longitude: item.longitude, title: item.itemname }]}
-          />
-        </div>
-      )}
     </div>
   );
 };
