@@ -119,6 +119,12 @@
 
 .not-logged-in {
   margin-top: 20px;
-  text-align: center;
+  font-weight: bold;
   color: red;
+}
+
+.message {
+  margin-top: 20px;
+  color: green;
+  font-weight: bold;
 }

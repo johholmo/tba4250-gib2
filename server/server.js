@@ -277,9 +277,8 @@ app.delete('/api/items/:id', async (req, res) => {
 app.put('/api/items/:id/rent', async (req, res) => {
   try {
     const { id } = req.params;
-    const { rentedBy } = req.body;
+    const { rentedBy } = req.body; 
 
-    // Set the item to be rented by user
     const result = await pool.query(
       `UPDATE item
        SET rentedby = $1
@@ -292,12 +291,13 @@ app.put('/api/items/:id/rent', async (req, res) => {
       return res.status(404).json({ error: "Item not found" });
     }
 
-    res.json({ message: "Item rented successfully", item: result.rows[0] });
+    res.json({ message: "Item updated successfully", item: result.rows[0] });
   } catch (error) {
-    console.error("Error renting item:", error);
+    console.error("Error updating item rentedBy:", error);
     res.status(500).json({ error: "Internal Server Error" });
   }
 });
+
 
 
 
