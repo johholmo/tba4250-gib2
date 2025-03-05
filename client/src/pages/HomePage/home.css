@@ -68,7 +68,7 @@
   box-sizing: border-box; /* Include padding in the element's total width and height */
 }
 
-.search-button {
+.button {
   background-color: #25221e;
   color: white;
   border: none;
@@ -79,7 +79,7 @@
   cursor: pointer;
 }
 
-.search-button:hover {
+.button:hover {
   background-color: #494948;
 }
 

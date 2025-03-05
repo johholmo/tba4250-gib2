@@ -87,6 +87,22 @@ const Home = () => {
     }
   };
 
+  const handleClear = async () => {
+    setStartDate(null);
+    setEndDate(null);
+    setSelectedCategory(null);
+  
+    try {
+      const response = await fetch("http://localhost:8080/api/items");
+      if (!response.ok) throw new Error("Kunne ikke hente objekter");
+      const data = await response.json();
+      setItems(data);
+    } catch (error) {
+      console.error("Feil ved henting av objekter:", error);
+    }
+  };
+  
+
   const mapMarkers = items
     .filter(item => item.latitude != null && item.longitude != null)
     .map(item => ({
@@ -152,8 +168,11 @@ const Home = () => {
             </ToggleButtonGroup>
           </Box>
 
-          <button className="search-button" onClick={handleSearch}>
+          <button className="button" onClick={handleSearch}>
             Søk etter utleieobjekter
+          </button>
+          <button className="button" onClick={handleClear}>
+            Nullstill
           </button>
         </div>
 
