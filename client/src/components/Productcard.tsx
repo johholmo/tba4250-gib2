@@ -12,6 +12,10 @@ interface ProductCardProps {
   condition: string;
   category?: string;
   imageurl?: string | null;
+  boundingStartDate?: string;
+  boundingEndDate?: string;
+  rentStartDate?: string; 
+  rentEndDate?: string;
 }
 
 export default function ProductCard({
@@ -21,6 +25,12 @@ export default function ProductCard({
   condition,
   category,
   imageurl,
+
+  boundingStartDate,
+  boundingEndDate,
+
+  rentStartDate,
+  rentEndDate,
 }: ProductCardProps) {
   const navigate = useNavigate();
 
@@ -28,7 +38,7 @@ export default function ProductCard({
     <Card
       sx={{
         display: "flex",
-        flexDirection: "row", // Bildet til venstre, tekst til høyre
+        flexDirection: "row",
         alignItems: "center",
         width: "100%",
         maxWidth: 400,
@@ -41,15 +51,8 @@ export default function ProductCard({
       onClick={() => navigate(`/item/${itemid}`)}
     >
       <CardActionArea sx={{ display: "flex", width: "100%" }}>
-        {/* Bildet vises kun hvis det finnes */}
-        {imageurl ? (
-          <Box
-            sx={{
-              width: 120,
-              height: 120,
-              flexShrink: 0,
-            }}
-          >
+        {imageurl && (
+          <Box sx={{ width: 120, height: 120, flexShrink: 0 }}>
             <img
               src={`http://localhost:8080${imageurl}`}
               alt={title}
@@ -63,17 +66,17 @@ export default function ProductCard({
               onError={(e) => (e.currentTarget.src = "/placeholder.png")}
             />
           </Box>
-        ) : null}
+        )}
 
         <CardContent
           sx={{
             display: "flex",
             flexDirection: "column",
             justifyContent: "center",
-            alignItems: imageurl ? "flex-start" : "center", // Midtstiller hvis ingen bilde
+            alignItems: imageurl ? "flex-start" : "center",
             flexGrow: 1,
             padding: "10px 15px",
-            textAlign: imageurl ? "left" : "center", // Midtstiller tekst hvis ingen bilde
+            textAlign: imageurl ? "left" : "center",
           }}
         >
           <Typography sx={{ fontSize: 18, fontWeight: "bold" }}>
@@ -82,12 +85,25 @@ export default function ProductCard({
           <Typography sx={{ fontSize: 14, color: "#555" }}>
             Pris: {price} NOK
           </Typography>
+
+          {boundingStartDate && boundingEndDate && (
+            <Typography sx={{ fontSize: 14, color: "#333" }}>
+              Utleieperiode: {boundingStartDate} – {boundingEndDate}
+            </Typography>
+          )}
           <Typography sx={{ fontSize: 14, color: "#777", fontStyle: "italic" }}>
             Tilstand: {condition}
           </Typography>
+
           {category && (
             <Typography sx={{ fontSize: 14, color: "#888", fontStyle: "italic" }}>
               Kategori: {category}
+            </Typography>
+          )}
+
+          {rentStartDate && rentEndDate && (
+            <Typography sx={{ fontSize: 14, color: "green", marginTop: "5px" }}>
+              Din leieperiode: {rentStartDate} – {rentEndDate}
             </Typography>
           )}
         </CardContent>

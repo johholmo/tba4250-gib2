@@ -24,6 +24,8 @@ interface Item {
   imageurl: string | null;
   latitude: number | null;
   longitude: number | null;
+  available_from: string;
+  available_to: string;
 }
 
 interface Category {
@@ -203,6 +205,16 @@ const Home = () => {
                 condition={item.conditionname}
                 category={item.categoryname}
                 imageurl={item.imageurl || ""}
+                boundingStartDate={
+                  item.available_from
+                    ? item.available_from.split("T")[0]
+                    : undefined
+                }
+                boundingEndDate={
+                  item.available_from
+                    ? item.available_to.split("T")[0]
+                    : undefined
+                }
               />
             ))
           )}
