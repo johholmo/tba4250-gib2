@@ -84,7 +84,7 @@
   margin-top: 10px;
 }
 
-.edit-button, .rent-button {
+.button {
   display: block;
   width: 100%;
   max-width: 200px;
@@ -98,7 +98,7 @@
   transition: background 0.2s ease-in-out;
 }
 
-.edit-button:hover, .rent-button:hover {
+.button:hover {
   background: #333;
 }
 
