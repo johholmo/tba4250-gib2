@@ -15,11 +15,12 @@ function Navbar() {
   return (
     // Navbar with 3 sections: Left, Center, Right
     <AppBar 
-      position="static" 
+      position="fixed" 
       sx={{ 
           backgroundColor: '#82ac85', 
           boxShadow: 'none', 
-          paddingY: 0.5
+          paddingY: 0.5,
+          zIndex: 1200
           }}>
       {/* Container to limit width of Navbar */}
       <Container maxWidth="xl">
