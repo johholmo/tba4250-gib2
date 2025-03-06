@@ -39,21 +39,24 @@ const Map = ({ latitude, longitude, markers = [], route, startMarker }: MapProps
   useEffect(() => {
     if (!mapRef.current || !mapLoaded) return;
     const map = mapRef.current;
-
+  
+    // ✅ Remove previous markers
     map.getStyle().layers?.forEach((layer) => {
       if (layer.id.startsWith("marker")) {
         map.removeLayer(layer.id);
         map.removeSource(layer.id);
       }
     });
-
-    markers.forEach((marker, index) => {
+  
+    // ✅ Add object location marker (red)
+    markers.forEach((marker) => {
       new mapboxgl.Marker({ color: "red" })
         .setLngLat([marker.longitude, marker.latitude])
         .setPopup(new mapboxgl.Popup().setText(marker.title || "Objekt"))
         .addTo(map);
     });
-
+  
+    // ✅ Add user-selected location (blue marker for input or current location)
     if (startMarker) {
       new mapboxgl.Marker({ color: "blue" })
         .setLngLat([startMarker.longitude, startMarker.latitude])
@@ -61,6 +64,7 @@ const Map = ({ latitude, longitude, markers = [], route, startMarker }: MapProps
         .addTo(map);
     }
   }, [markers, startMarker, mapLoaded]);
+  
 
   useEffect(() => {
     if (!mapRef.current || !mapLoaded || !route) return;

@@ -352,6 +352,31 @@ const handleFindRoute = async () => {
   }
 };
 
+
+const handleUseCurrentLocation = () => {
+  if (!navigator.geolocation) {
+    setMessage("❌ Nettleseren din støtter ikke geolokasjon.");
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    (position) => {
+      const lat = position.coords.latitude;
+      const lon = position.coords.longitude;
+      setSelectedAddress({
+        latitude: lat,
+        longitude: lon,
+        address: "Min nåværende posisjon",
+      });
+
+      setMessage("📍 Bruker din nåværende posisjon.");
+    },
+    (error) => {
+      setMessage("❌ Kunne ikke hente din nåværende posisjon.");
+    }
+  );
+};
+
   
   
 
@@ -549,12 +574,18 @@ const handleFindRoute = async () => {
 
 
       <h3>Velg en adresse eller bruk din nåværende posisjon</h3>
-      <AddressAutocomplete onSelect={handleAddressSelect} /> 
-
+      <AddressAutocomplete onSelect={handleAddressSelect} />
+      <button onClick={handleUseCurrentLocation} style={{ marginLeft: "10px" }}>
+        Bruk min posisjon 📍
+      </button>
       <p>Valgt adresse: {selectedAddress.address || "Ingen valgt"}</p>
+
       <button onClick={handleFindRoute}>Finn korteste vei</button>
 
-      {message && <p style={{ color: message.startsWith("❌") ? "red" : "green" }}>{message}</p>}
+
+      
+
+      {message && <p>{message}</p>}
 
       <Map
         latitude={item.latitude}
