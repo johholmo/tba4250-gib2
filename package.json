@@ -5,6 +5,7 @@
     "express": "^4.21.2",
     "lucide-react": "^0.475.0",
     "pg": "^8.13.3",
+    "react-map-gl": "^8.0.1",
     "react-router-dom": "^7.1.5"
   },
   "name": "gib2",
