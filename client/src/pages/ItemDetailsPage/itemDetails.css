@@ -17,17 +17,6 @@
   font-weight: bold;
 }
 
-.owner-info {
-  position: absolute;
-  top: 80px; /* Tilpasset for navbar */
-  right: 20px;
-  text-align: right;
-}
-
-.owner-name {
-  font-weight: bold;
-}
-
 .content-container {
   display: flex;
   width: 80%;
@@ -70,10 +59,10 @@
   margin-bottom: 10px;
 }
 
-.availability, .category, .condition {
+.availability, .category, .condition, .owner {
   font-size: 16px;
   color: gray;
-  margin-bottom: 5px;
+  margin-bottom: 1px;
 }
 
 .description-box {
@@ -134,3 +123,4 @@
   margin-bottom: 20px;
   color: green;
 }
+
