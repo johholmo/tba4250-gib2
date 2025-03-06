@@ -279,36 +279,44 @@ app.post("/api/items/:id/rentals", async (req, res) => {
     const { id } = req.params; // itemid
     const { renterid, startDate, endDate } = req.body;
 
+    // Hent tilgjengelighetsperiode for objektet
     const itemCheck = await pool.query(`
       SELECT available_from, available_to
       FROM item
       WHERE itemid = $1
     `, [id]);
+    
     if (itemCheck.rowCount === 0) {
       return res.status(404).json({ error: "Item not found" });
     }
+
     const { available_from, available_to } = itemCheck.rows[0];
+
+    // Sjekk at datoene er innenfor tilgjengelighetsperioden
     if (startDate < available_from || endDate > available_to) {
-      return res.status(400).json({ error: "Datoene er utenfor tilgjengelig periode" });
+      return res.status(400).json({ error: "Datoene er utenfor tilgjengelig periode." });
     }
 
+    // Sjekk om datoene overlapper med eksisterende leieavtaler
     const overlap = await pool.query(`
       SELECT 1 
       FROM rentals
       WHERE itemid = $1
         AND (startdate, enddate) OVERLAPS ($2, $3)
     `, [id, startDate, endDate]);
+
     if (overlap.rowCount > 0) {
-      return res.status(400).json({ error: "Det er dessverre ikke mulig å leie objektet i denne perioden. " });
+      return res.status(400).json({ error: "Det er dessverre ikke mulig å leie objektet i denne perioden." });
     }
 
+    // Legg til ny leieavtale i databasen
     const insert = await pool.query(`
       INSERT INTO rentals (itemid, renterid, startdate, enddate)
       VALUES ($1, $2, $3, $4)
       RETURNING *
     `, [id, renterid, startDate, endDate]);
 
-    res.json({ message: "Period rented successfully", rental: insert.rows[0] });
+    res.json({ message: "Periode leid ut!", rental: insert.rows[0] });
   } catch (err) {
     console.error("Error renting item:", err);
     res.status(500).json({ error: "Internal server error" });
@@ -316,6 +324,31 @@ app.post("/api/items/:id/rentals", async (req, res) => {
 });
 
 
+
+// sjekk om bruker allerede har leid objektet
+app.get("/api/rentals/:itemid/:userid", async (req, res) => {
+  try {
+    const { itemid, userid } = req.params;
+
+    const result = await pool.query(
+      `SELECT * FROM rentals WHERE itemid = $1 AND renterid = $2 LIMIT 1`,
+      [itemid, userid]
+    );
+
+    if (result.rowCount > 0) {
+      res.json({ rental: result.rows[0] });
+    } else {
+      res.json({ rental: null });
+    }
+  } catch (error) {
+    console.error("Feil ved henting av leieinformasjon:", error);
+    res.status(500).json({ error: "Intern serverfeil" });
+  }
+});
+
+
+
+// Slett leie
 app.delete('/api/rentals/:rentalID', async (req, res) => {
   const { rentalID } = req.params;
   const deleteRes = await pool.query(`
@@ -329,6 +362,7 @@ app.delete('/api/rentals/:rentalID', async (req, res) => {
   }
   res.json({ message: 'Rental canceled', rental: deleteRes.rows[0] });
 });
+
 
 
 // get rentals
