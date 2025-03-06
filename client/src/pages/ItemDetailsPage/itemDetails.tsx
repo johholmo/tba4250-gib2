@@ -6,6 +6,9 @@ import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import dayjs, { Dayjs } from "dayjs";
 import Map from "../../components/Map";
 import LocationPicker from "../../components/LocationPicker";
+import RouteFinder from "../../components/RouteFinder";
+import AddressAutocomplete from "../../components/AddressAutoComplete"; // Import it
+
 import "./ItemDetails.css";
 
 interface Item {
@@ -49,6 +52,7 @@ const ItemDetail = () => {
   const [categories, setCategories] = useState<Category[]>([]);
   const [conditions, setConditions] = useState<Condition[]>([]);
   const [ownerName, setOwnerName] = useState<string | null>(null);
+  const [userLocation, setUserLocation] = useState<[number, number] | null>(null);
 
 
   const [rentStart, setRentStart] = useState<Dayjs | null>(null);
@@ -57,6 +61,12 @@ const ItemDetail = () => {
 
 
   const [message, setMessage] = useState<string | null>(null);
+
+  const [selectedAddress, setSelectedAddress] = useState({
+    latitude: null,
+    longitude: null,
+    address: "",
+  });
 
 
   const [formData, setFormData] = useState({
@@ -234,7 +244,7 @@ const handleRent = async () => {
     if (!response.ok) throw new Error(result.error || "Noe gikk galt!");
 
     setMessage("Leie registrert!");
-    await fetchItemDetails();  // Oppdater data
+    await fetchItemDetails(); 
   } catch (error) {
     console.error("Error renting item:", error);}
 };
@@ -302,23 +312,59 @@ const handleSubRangeRent = async () => {
 
 
 
+const handleAddressSelect = (latitude: number, longitude: number, address: string) => {
+  setSelectedAddress({ latitude, longitude, address });
+};
+const [route, setRoute] = useState<any>(null);
+
+const handleFindRoute = async () => {
+  if (!selectedAddress.latitude || !selectedAddress.longitude) {
+    setMessage("Vennligst velg en gyldig adresse først.");
+    return;
+  }
+
+  if (!item) {
+    setMessage("Objektdata er ikke lastet inn.");
+    return;
+  }
+
+  try {
+    const response = await fetch(
+      `https://api.mapbox.com/directions/v5/mapbox/driving/${selectedAddress.longitude},${selectedAddress.latitude};${item.longitude},${item.latitude}?geometries=geojson&access_token=${import.meta.env.VITE_MAPBOX_TOKEN}`
+    );
+
+    if (!response.ok) {
+      throw new Error("Kunne ikke finne rute.");
+    }
+
+    const data = await response.json();
+    const routeGeoJSON = {
+      type: "Feature",
+      properties: {},
+      geometry: data.routes[0]?.geometry || null,
+    };
+
+    setRoute(routeGeoJSON);
+
+    setMessage(`📍 Viser rute fra ${selectedAddress.address} til ${item.itemname}`);
+  } catch (error) {
+    setMessage("Det skjedde en feil ved henting av rute.");
+  }
+};
+
+  
+  
+
+
+
+
 
   if (!item) {
     return <div>Henter objektdata...</div>;
   }
 
 
-
-
-
-
-
-
-
-
   const isOwner = user?.userID === item.publishedby;
-  const hasActiveRental = rentalID !== null;
-  const isLoggedIn = user != null;
 
   return (
     <div className="item-detail-page">
@@ -502,16 +548,27 @@ const handleSubRangeRent = async () => {
       </div>
 
 
-      {!isEditing && item.latitude && item.longitude && (
-        <div className="map-container">
-          <h3 className="map-title">Objektets plassering</h3>
-          <Map
-            latitude={item.latitude}
-            longitude={item.longitude}
-            markers={[{ latitude: item.latitude, longitude: item.longitude, title: item.itemname }]}
-          />
-        </div>
-      )}
+      <h3>Velg en adresse eller bruk din nåværende posisjon</h3>
+      <AddressAutocomplete onSelect={handleAddressSelect} /> 
+
+      <p>Valgt adresse: {selectedAddress.address || "Ingen valgt"}</p>
+      <button onClick={handleFindRoute}>Finn korteste vei</button>
+
+      {message && <p style={{ color: message.startsWith("❌") ? "red" : "green" }}>{message}</p>}
+
+      <Map
+        latitude={item.latitude}
+        longitude={item.longitude}
+        markers={[{ latitude: item.latitude, longitude: item.longitude, title: item.itemname }]}
+        route={route} 
+        startMarker={
+          selectedAddress.latitude && selectedAddress.longitude
+            ? { latitude: selectedAddress.latitude, longitude: selectedAddress.longitude, title: "Startadresse" }
+            : undefined
+        }
+      />
+
+
     </div>
   );
 };
