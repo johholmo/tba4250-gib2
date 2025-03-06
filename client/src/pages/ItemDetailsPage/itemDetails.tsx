@@ -34,6 +34,11 @@ interface Condition {
   conditionname: string;
 }
 
+interface User {
+  userid: number;
+  username: string;
+}
+
 const ItemDetail = () => {
   const { user } = useContext(AuthContext)!; 
   const { id } = useParams<{ id: string }>();
@@ -43,6 +48,8 @@ const ItemDetail = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
   const [conditions, setConditions] = useState<Condition[]>([]);
+  const [ownerName, setOwnerName] = useState<string | null>(null);
+
 
   const [rentStart, setRentStart] = useState<Dayjs | null>(null);
   const [rentEnd, setRentEnd] = useState<Dayjs | null>(null);
@@ -110,8 +117,23 @@ const ItemDetail = () => {
         latitude: data.latitude,
         longitude: data.longitude,
       });
+      fetchOwnerName(data.publishedby);
     } catch (error) {
       console.error("Error fetching item:", error);
+    }
+  };
+
+
+  const fetchOwnerName = async (ownerId: number) => {
+    try {
+      const response = await fetch(`http://localhost:8080/api/users/${ownerId}`);
+      if (!response.ok) throw new Error("Could not fetch owner details");
+
+      const ownerData: User = await response.json();
+      setOwnerName(ownerData.username);
+    } catch (error) {
+      console.error("Error fetching owner name:", error);
+      setOwnerName("Ukjent utleier");
     }
   };
 
@@ -396,8 +418,12 @@ const handleSubRangeRent = async () => {
             <>
               <h1 className="item-title">{item.itemname}</h1>
               <p className="item-price">kr {item.price}</p>
+              <p className="owner">
+              <strong>Utleier:</strong>{" "}
+                {ownerName || "Ukjent utleier"}
+                </p>
               <p className="availability">
-                Tilgjengelig: {item.available_from} - {item.available_to}
+              <strong>Tilgjengelig:</strong>{" "} {item.available_from} - {item.available_to}
               </p>
               <p className="category">
                 <strong>Kategori:</strong>{" "}
