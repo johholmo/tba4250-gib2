@@ -178,21 +178,37 @@ const NewObject = () => {
       <h1 className="new-object-title">Legg til et objekt for utleie</h1>
 
       <form onSubmit={handleSubmit} className="new-object-form">
-        <div className="image-upload-area">
-          {imagePreview ? (
-            <div className="image-preview-container">
-              <img src={imagePreview || "/placeholder.svg"} alt="Preview" className="image-preview" />
-              <button type="button" onClick={removeImage} className="remove-image-button">
-                <X className="remove-icon" />
-              </button>
-            </div>
-          ) : (
-            <label className="upload-label">
-              <Upload className="upload-icon" />
-              <span className="upload-text">Last opp bilde</span>
-              <input type="file" accept="image/*" onChange={handleImageChange} className="hidden-input" name="image" />
-            </label>
-          )}
+      <div className="left-side">
+          <div className="image-upload-area">
+            {imagePreview ? (
+              <div className="image-preview-container">
+                <img src={imagePreview || "/placeholder.svg"} alt="Preview" className="image-preview" />
+                <button type="button" onClick={removeImage} className="remove-image-button">
+                  <X className="remove-icon" />
+                </button>
+              </div>
+            ) : (
+              <label className="upload-label">
+                <Upload className="upload-icon" />
+                <span className="upload-text">Last opp bilde</span>
+                <input type="file" accept="image/*" onChange={handleImageChange} className="hidden-input" name="image" />
+              </label>
+            )}
+          </div>
+          
+          <div className="map.position">
+            <label className="form-label">Velg utleielokasjon</label>
+            <LocationPicker
+              onSelect={(lat, lng, address) => {
+                setFormData(prev => ({
+                  ...prev,
+                  latitude: lat,
+                  longitude: lng,
+                  address: address
+                }));
+              }}
+            />
+          </div>
         </div>
 
         <div className="form-fields">
@@ -260,21 +276,6 @@ const NewObject = () => {
               className="form-input" 
             />
           </div>
-
-          <div className="form-group">
-            <label className="form-label">Velg utleielokasjon</label>
-            <LocationPicker
-              onSelect={(lat, lng, address) => {
-                setFormData(prev => ({
-                  ...prev,
-                  latitude: lat,
-                  longitude: lng,
-                  address: address
-                }));
-              }}
-            />
-          </div>
-
 
           {errorMessage && <p className="error-message">{errorMessage}</p>}
 
