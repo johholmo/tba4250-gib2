@@ -60,7 +60,9 @@ const ItemDetail = () => {
   const [rentalID, setRentalID] = useState<number | null>(null);
 
 
-  const [message, setMessage] = useState<string | null>(null);
+  const [rentalMessage, setRentalMessage] = useState<string | null>(null);
+  const [locationMessage, setLocationMessage] = useState<string | null>(null);
+
 
   const [selectedAddress, setSelectedAddress] = useState({
     latitude: null,
@@ -225,7 +227,7 @@ const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
 const handleRent = async () => {
   if (!user) return;
   if (!rentalDates.startDate || !rentalDates.endDate) {
-    setMessage("Vennligst velg en gyldig leieperiode.");
+    setRentalMessage("Vennligst velg en gyldig leieperiode.");
     return;
   }
 
@@ -243,7 +245,7 @@ const handleRent = async () => {
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "Noe gikk galt!");
 
-    setMessage("Leie registrert!");
+    setRentalMessage("Leien er registrert!");
     await fetchItemDetails(); 
   } catch (error) {
     console.error("Error renting item:", error);}
@@ -261,7 +263,7 @@ const handleCancelRent = async () => {
     setRentalID(null);
     setRentStart(null);
     setRentEnd(null);
-    setMessage("Du har avbestilt leien.");
+    setRentalMessage("Du har avbestilt leien.");
   } catch (error) {
     console.error("Error canceling rent:", error);
   }
@@ -277,7 +279,7 @@ const handleSubRangeRent = async () => {
 
   // Sjekk at datoene er innenfor tilgjengelighetsperioden
   if (startDate < item.available_from || (item.available_to && endDate > item.available_to)) {
-    setMessage("Valgte datoer er utenfor tilgjengelig periode.");
+    setRentalMessage("Valgte datoer er utenfor tilgjengelig periode.");
     return;
   }
 
@@ -294,7 +296,7 @@ const handleSubRangeRent = async () => {
 
     if (!response.ok) {
       const errData = await response.json();
-      setMessage(errData.error || "Kunne ikke leie for valgt periode.");
+      setRentalMessage(errData.error || "Kunne ikke leie for valgt periode.");
       return;
     }
 
@@ -303,10 +305,10 @@ const handleSubRangeRent = async () => {
       setRentalID(data.rental.rentalid);
     }
 
-    setMessage(`Du har leid objektet i perioden ${startDate} til ${endDate}!`);
+    setRentalMessage(`Du har leid objektet i perioden ${startDate} til ${endDate}!`);
   } catch (error) {
     console.error("Error renting item:", error);
-    setMessage("Feil ved leie av objektet.");
+    setRentalMessage("Feil ved leie av objektet.");
   }
 };
 
@@ -319,12 +321,12 @@ const [route, setRoute] = useState<any>(null);
 
 const handleFindRoute = async () => {
   if (!selectedAddress.latitude || !selectedAddress.longitude) {
-    setMessage("Vennligst velg en gyldig adresse først.");
+    setLocationMessage("Vennligst velg en gyldig adresse først.");
     return;
   }
 
   if (!item) {
-    setMessage("Objektdata er ikke lastet inn.");
+    setLocationMessage("Objektdata er ikke lastet inn.");
     return;
   }
 
@@ -346,16 +348,16 @@ const handleFindRoute = async () => {
 
     setRoute(routeGeoJSON);
 
-    setMessage(`📍 Viser rute fra ${selectedAddress.address} til ${item.itemname}`);
+    setLocationMessage(`📍 Viser rute fra ${selectedAddress.address} til ${item.itemname}`);
   } catch (error) {
-    setMessage("Det skjedde en feil ved henting av rute.");
+    setLocationMessage("Det skjedde en feil ved henting av rute.");
   }
 };
 
 
 const handleUseCurrentLocation = () => {
   if (!navigator.geolocation) {
-    setMessage("❌ Nettleseren din støtter ikke geolokasjon.");
+    setLocationMessage("Nettleseren din støtter ikke geolokasjon.");
     return;
   }
 
@@ -369,10 +371,10 @@ const handleUseCurrentLocation = () => {
         address: "Min nåværende posisjon",
       });
 
-      setMessage("📍 Bruker din nåværende posisjon.");
+      setLocationMessage("📍 Bruker din nåværende posisjon.");
     },
     (error) => {
-      setMessage("❌ Kunne ikke hente din nåværende posisjon.");
+      setLocationMessage("Kunne ikke hente din nåværende posisjon.");
     }
   );
 };
@@ -561,9 +563,9 @@ const handleUseCurrentLocation = () => {
             </p>
           )}
 
-          {message && (
-            <p className="message" style={{ marginTop: "10px", color: "green" }}>
-              {message}
+          {rentalMessage && (
+            <p className="rental-message">
+              {rentalMessage}
             </p>
           )}
 
@@ -573,31 +575,39 @@ const handleUseCurrentLocation = () => {
       </div>
 
 
-      <h3>Velg en adresse eller bruk din nåværende posisjon</h3>
-      <AddressAutocomplete onSelect={handleAddressSelect} />
-      <button onClick={handleUseCurrentLocation} style={{ marginLeft: "10px" }}>
-        Bruk min posisjon 📍
-      </button>
-      <p>Valgt adresse: {selectedAddress.address || "Ingen valgt"}</p>
+      <div className="content-container">
+      <div className="map-section">
+        <Map
+          latitude={item.latitude}
+          longitude={item.longitude}
+          markers={[{ latitude: item.latitude, longitude: item.longitude, title: item.itemname }]}
+          route={route}
+          startMarker={
+            selectedAddress.latitude && selectedAddress.longitude
+              ? { latitude: selectedAddress.latitude, longitude: selectedAddress.longitude, title: "Startadresse" }
+              : undefined
+          }
+        />
+      </div>
 
-      <button onClick={handleFindRoute}>Finn korteste vei</button>
+      <div className="form-section">
+        <h3>Velg en adresse eller bruk din nåværende posisjon</h3>
 
+        <div className="address-container">
+          <AddressAutocomplete onSelect={handleAddressSelect} />
+          <button className="button" onClick={handleUseCurrentLocation}>
+            Bruk min posisjon 📍
+          </button>
+          <p>Valgt adresse: {selectedAddress.address || "Ingen valgt"}</p>
+          <button className="button" onClick={handleFindRoute}>
+            Finn korteste vei
+          </button>
+        </div>
 
-      
+        {locationMessage && <p className="location-message">{locationMessage}</p>}
+      </div>
+    </div>
 
-      {message && <p>{message}</p>}
-
-      <Map
-        latitude={item.latitude}
-        longitude={item.longitude}
-        markers={[{ latitude: item.latitude, longitude: item.longitude, title: item.itemname }]}
-        route={route} 
-        startMarker={
-          selectedAddress.latitude && selectedAddress.longitude
-            ? { latitude: selectedAddress.latitude, longitude: selectedAddress.longitude, title: "Startadresse" }
-            : undefined
-        }
-      />
 
 
     </div>
