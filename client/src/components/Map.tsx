@@ -7,9 +7,9 @@ mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_TOKEN;
 interface MapProps {
   latitude: number;
   longitude: number;
-  markers?: { latitude: number; longitude: number; title?: string }[];
+  markers?: { latitude: number; longitude: number; title?: string; price?: number }[];
   route?: any; // Route GeoJSON
-  startMarker?: { latitude: number; longitude: number; title?: string }; // Start location marker
+  startMarker?: { latitude: number; longitude: number; title?: string };
 }
 
 const Map = ({ latitude, longitude, markers = [], route, startMarker }: MapProps) => {
@@ -40,23 +40,34 @@ const Map = ({ latitude, longitude, markers = [], route, startMarker }: MapProps
     if (!mapRef.current || !mapLoaded) return;
     const map = mapRef.current;
   
-    // ✅ Remove previous markers
-    map.getStyle().layers?.forEach((layer) => {
-      if (layer.id.startsWith("marker")) {
-        map.removeLayer(layer.id);
-        map.removeSource(layer.id);
-      }
-    });
-  
-    // ✅ Add object location marker (red)
     markers.forEach((marker) => {
+      // Ensure price is correctly handled and converted to a string
+      const priceText = marker.price !== undefined && marker.price !== null ? `${marker.price} kr` : "Ukjent pris";
+  
+      const popupContent = document.createElement("div");
+      popupContent.innerHTML = `<div style="
+        text-align: center;
+        min-width: 120px;
+      ">
+        <h3 style="
+          font-size: 16px;
+          font-weight: bold;
+          margin: 0;
+          color: #333;
+        ">${marker.title}</h3>
+        <p style="
+          font-size: 14px;
+          color: #007bff;
+          margin: 5px 0 0;
+        ">Pris: ${priceText}</p>
+      </div>`;
+  
       new mapboxgl.Marker({ color: "red" })
         .setLngLat([marker.longitude, marker.latitude])
-        .setPopup(new mapboxgl.Popup().setText(marker.title || "Objekt"))
+        .setPopup(new mapboxgl.Popup().setDOMContent(popupContent))
         .addTo(map);
     });
   
-    // ✅ Add user-selected location (blue marker for input or current location)
     if (startMarker) {
       new mapboxgl.Marker({ color: "blue" })
         .setLngLat([startMarker.longitude, startMarker.latitude])
@@ -77,7 +88,7 @@ const Map = ({ latitude, longitude, markers = [], route, startMarker }: MapProps
 
     map.addSource("route", {
       type: "geojson",
-      data: route, 
+      data: route,
     });
 
     map.addLayer({
@@ -87,7 +98,6 @@ const Map = ({ latitude, longitude, markers = [], route, startMarker }: MapProps
       layout: { "line-join": "round", "line-cap": "round" },
       paint: { "line-color": "#007bff", "line-width": 5 },
     });
-
   }, [route, mapLoaded]);
 
   return <div ref={mapContainerRef} style={{ width: "100%", height: "400px", borderRadius: "8px" }} />;
