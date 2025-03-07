@@ -40,6 +40,8 @@ const Map = ({ latitude, longitude, markers = [], route, startMarker }: MapProps
     if (!mapRef.current || !mapLoaded) return;
     const map = mapRef.current;
   
+    let activePopup: mapboxgl.Popup | null = null; // Keep track of the active popup
+  
     markers.forEach((marker) => {
       const priceText = marker.price !== undefined && marker.price !== null ? `${marker.price} kr` : "Ukjent pris";
   
@@ -64,21 +66,49 @@ const Map = ({ latitude, longitude, markers = [], route, startMarker }: MapProps
       const popup = new mapboxgl.Popup({
         closeButton: false,
         closeOnClick: false,
-        offset: 25, 
+        offset: 15,
       }).setDOMContent(popupContent);
   
       const mapMarker = new mapboxgl.Marker({ color: "red" })
         .setLngLat([marker.longitude, marker.latitude])
         .addTo(map);
   
+      // Show popup on hover
       mapMarker.getElement().addEventListener("mouseenter", () => {
+        if (!activePopup) {
+          popup.setLngLat([marker.longitude, marker.latitude]).addTo(map);
+        }
+      });
+  
+      // Hide popup on mouse leave
+      mapMarker.getElement().addEventListener("mouseleave", () => {
+        if (activePopup !== popup) {
+          popup.remove();
+        }
+      });
+  
+      // Keep popup open on click, and close previous one
+      mapMarker.getElement().addEventListener("click", (event) => {
+        event.stopPropagation(); 
+        if (activePopup) {
+          activePopup.remove();
+        }
+        activePopup = popup;
         popup.setLngLat([marker.longitude, marker.latitude]).addTo(map);
       });
-      mapMarker.getElement().addEventListener("mouseleave", () => {
-        popup.remove();
-      });
     });
+  
+    // Close popup when clicking elsewhere on the map
+    map.on("click", () => {
+      if (activePopup) {
+        activePopup.remove();
+        activePopup = null;
+      }
+    });
+  
   }, [markers, mapLoaded]);
+  
+  
   
   
 
