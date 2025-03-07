@@ -111,6 +111,7 @@ const Home = () => {
       latitude: item.latitude!,
       longitude: item.longitude!,
       title: item.itemname,
+      price: item.price,
     }));
 
   return (

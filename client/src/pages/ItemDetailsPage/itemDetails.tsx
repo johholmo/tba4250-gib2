@@ -7,7 +7,7 @@ import dayjs, { Dayjs } from "dayjs";
 import Map from "../../components/Map";
 import LocationPicker from "../../components/LocationPicker";
 import RouteFinder from "../../components/RouteFinder";
-import AddressAutocomplete from "../../components/AddressAutoComplete"; // Import it
+import AddressAutocomplete from "../../components/AddressAutoComplete";
 
 import "./ItemDetails.css";
 
@@ -577,17 +577,28 @@ const handleUseCurrentLocation = () => {
 
       <div className="content-container">
       <div className="map-section">
-        <Map
-          latitude={item.latitude}
-          longitude={item.longitude}
-          markers={[{ latitude: item.latitude, longitude: item.longitude, title: item.itemname }]}
-          route={route}
-          startMarker={
-            selectedAddress.latitude && selectedAddress.longitude
-              ? { latitude: selectedAddress.latitude, longitude: selectedAddress.longitude, title: "Startadresse" }
-              : undefined
+      <Map
+        latitude={item.latitude}
+        longitude={item.longitude}
+        markers={[
+          {
+            latitude: item.latitude,
+            longitude: item.longitude,
+            title: item.itemname,
+            price: item.price !== undefined && item.price !== null ? item.price : 0
           }
-        />
+        ]}
+        route={route}
+        startMarker={
+          selectedAddress.latitude && selectedAddress.longitude
+            ? { latitude: selectedAddress.latitude, longitude: selectedAddress.longitude, title: "Startadresse" }
+            : undefined
+        }
+      />
+
+
+
+
       </div>
 
       <div className="form-section">
