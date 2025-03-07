@@ -40,8 +40,9 @@ const Map = ({ latitude, longitude, markers = [], route, startMarker }: MapProps
     if (!mapRef.current || !mapLoaded) return;
     const map = mapRef.current;
   
+    let activePopup: mapboxgl.Popup | null = null; // Keep track of the active popup
+  
     markers.forEach((marker) => {
-      // Ensure price is correctly handled and converted to a string
       const priceText = marker.price !== undefined && marker.price !== null ? `${marker.price} kr` : "Ukjent pris";
   
       const popupContent = document.createElement("div");
@@ -62,19 +63,53 @@ const Map = ({ latitude, longitude, markers = [], route, startMarker }: MapProps
         ">Pris: ${priceText}</p>
       </div>`;
   
-      new mapboxgl.Marker({ color: "red" })
+      const popup = new mapboxgl.Popup({
+        closeButton: false,
+        closeOnClick: false,
+        offset: 15,
+      }).setDOMContent(popupContent);
+  
+      const mapMarker = new mapboxgl.Marker({ color: "red" })
         .setLngLat([marker.longitude, marker.latitude])
-        .setPopup(new mapboxgl.Popup().setDOMContent(popupContent))
         .addTo(map);
+  
+      // Show popup on hover
+      mapMarker.getElement().addEventListener("mouseenter", () => {
+        if (!activePopup) {
+          popup.setLngLat([marker.longitude, marker.latitude]).addTo(map);
+        }
+      });
+  
+      // Hide popup on mouse leave
+      mapMarker.getElement().addEventListener("mouseleave", () => {
+        if (activePopup !== popup) {
+          popup.remove();
+        }
+      });
+  
+      // Keep popup open on click, and close previous one
+      mapMarker.getElement().addEventListener("click", (event) => {
+        event.stopPropagation(); 
+        if (activePopup) {
+          activePopup.remove();
+        }
+        activePopup = popup;
+        popup.setLngLat([marker.longitude, marker.latitude]).addTo(map);
+      });
     });
   
-    if (startMarker) {
-      new mapboxgl.Marker({ color: "blue" })
-        .setLngLat([startMarker.longitude, startMarker.latitude])
-        .setPopup(new mapboxgl.Popup().setText(startMarker.title || "Startadresse"))
-        .addTo(map);
-    }
-  }, [markers, startMarker, mapLoaded]);
+    // Close popup when clicking elsewhere on the map
+    map.on("click", () => {
+      if (activePopup) {
+        activePopup.remove();
+        activePopup = null;
+      }
+    });
+  
+  }, [markers, mapLoaded]);
+  
+  
+  
   
 
   useEffect(() => {
