@@ -41,7 +41,6 @@ const Map = ({ latitude, longitude, markers = [], route, startMarker }: MapProps
     const map = mapRef.current;
   
     markers.forEach((marker) => {
-      // Ensure price is correctly handled and converted to a string
       const priceText = marker.price !== undefined && marker.price !== null ? `${marker.price} kr` : "Ukjent pris";
   
       const popupContent = document.createElement("div");
@@ -62,19 +61,25 @@ const Map = ({ latitude, longitude, markers = [], route, startMarker }: MapProps
         ">Pris: ${priceText}</p>
       </div>`;
   
-      new mapboxgl.Marker({ color: "red" })
-        .setLngLat([marker.longitude, marker.latitude])
-        .setPopup(new mapboxgl.Popup().setDOMContent(popupContent))
-        .addTo(map);
-    });
+      const popup = new mapboxgl.Popup({
+        closeButton: false,
+        closeOnClick: false,
+        offset: 25, 
+      }).setDOMContent(popupContent);
   
-    if (startMarker) {
-      new mapboxgl.Marker({ color: "blue" })
-        .setLngLat([startMarker.longitude, startMarker.latitude])
-        .setPopup(new mapboxgl.Popup().setText(startMarker.title || "Startadresse"))
+      const mapMarker = new mapboxgl.Marker({ color: "red" })
+        .setLngLat([marker.longitude, marker.latitude])
         .addTo(map);
-    }
-  }, [markers, startMarker, mapLoaded]);
+  
+      mapMarker.getElement().addEventListener("mouseenter", () => {
+        popup.setLngLat([marker.longitude, marker.latitude]).addTo(map);
+      });
+      mapMarker.getElement().addEventListener("mouseleave", () => {
+        popup.remove();
+      });
+    });
+  }, [markers, mapLoaded]);
+  
   
 
   useEffect(() => {
