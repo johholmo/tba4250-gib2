@@ -1,5 +1,6 @@
 import { useState } from "react";
-import Map, { Marker } from "react-map-gl";
+import Map from "react-map-gl";
+import { Marker } from "react-map-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 
 interface LocationPickerProps {

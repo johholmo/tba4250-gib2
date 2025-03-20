@@ -6,6 +6,9 @@ import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import dayjs, { Dayjs } from "dayjs";
 import Map from "../../components/Map";
 import LocationPicker from "../../components/LocationPicker";
+import RouteFinder from "../../components/RouteFinder";
+import AddressAutocomplete from "../../components/AddressAutoComplete";
+
 import "./ItemDetails.css";
 
 interface Item {
@@ -34,6 +37,11 @@ interface Condition {
   conditionname: string;
 }
 
+interface User {
+  userid: number;
+  username: string;
+}
+
 const ItemDetail = () => {
   const { user } = useContext(AuthContext)!; 
   const { id } = useParams<{ id: string }>();
@@ -43,13 +51,24 @@ const ItemDetail = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
   const [conditions, setConditions] = useState<Condition[]>([]);
+  const [ownerName, setOwnerName] = useState<string | null>(null);
+  const [userLocation, setUserLocation] = useState<[number, number] | null>(null);
+
 
   const [rentStart, setRentStart] = useState<Dayjs | null>(null);
   const [rentEnd, setRentEnd] = useState<Dayjs | null>(null);
   const [rentalID, setRentalID] = useState<number | null>(null);
 
 
-  const [message, setMessage] = useState<string | null>(null);
+  const [rentalMessage, setRentalMessage] = useState<string | null>(null);
+  const [locationMessage, setLocationMessage] = useState<string | null>(null);
+
+
+  const [selectedAddress, setSelectedAddress] = useState({
+    latitude: null,
+    longitude: null,
+    address: "",
+  });
 
 
   const [formData, setFormData] = useState({
@@ -110,8 +129,23 @@ const ItemDetail = () => {
         latitude: data.latitude,
         longitude: data.longitude,
       });
+      fetchOwnerName(data.publishedby);
     } catch (error) {
       console.error("Error fetching item:", error);
+    }
+  };
+
+
+  const fetchOwnerName = async (ownerId: number) => {
+    try {
+      const response = await fetch(`http://localhost:8080/api/users/${ownerId}`);
+      if (!response.ok) throw new Error("Could not fetch owner details");
+
+      const ownerData: User = await response.json();
+      setOwnerName(ownerData.username);
+    } catch (error) {
+      console.error("Error fetching owner name:", error);
+      setOwnerName("Ukjent utleier");
     }
   };
 
@@ -193,7 +227,7 @@ const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
 const handleRent = async () => {
   if (!user) return;
   if (!rentalDates.startDate || !rentalDates.endDate) {
-    setMessage("Vennligst velg en gyldig leieperiode.");
+    setRentalMessage("Vennligst velg en gyldig leieperiode.");
     return;
   }
 
@@ -211,8 +245,8 @@ const handleRent = async () => {
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "Noe gikk galt!");
 
-    setMessage("Leie registrert!");
-    await fetchItemDetails();  // Oppdater data
+    setRentalMessage("Leien er registrert!");
+    await fetchItemDetails(); 
   } catch (error) {
     console.error("Error renting item:", error);}
 };
@@ -229,7 +263,7 @@ const handleCancelRent = async () => {
     setRentalID(null);
     setRentStart(null);
     setRentEnd(null);
-    setMessage("Du har avbestilt leien.");
+    setRentalMessage("Du har avbestilt leien.");
   } catch (error) {
     console.error("Error canceling rent:", error);
   }
@@ -245,7 +279,7 @@ const handleSubRangeRent = async () => {
 
   // Sjekk at datoene er innenfor tilgjengelighetsperioden
   if (startDate < item.available_from || (item.available_to && endDate > item.available_to)) {
-    setMessage("Valgte datoer er utenfor tilgjengelig periode.");
+    setRentalMessage("Valgte datoer er utenfor tilgjengelig periode.");
     return;
   }
 
@@ -262,7 +296,7 @@ const handleSubRangeRent = async () => {
 
     if (!response.ok) {
       const errData = await response.json();
-      setMessage(errData.error || "Kunne ikke leie for valgt periode.");
+      setRentalMessage(errData.error || "Kunne ikke leie for valgt periode.");
       return;
     }
 
@@ -271,12 +305,83 @@ const handleSubRangeRent = async () => {
       setRentalID(data.rental.rentalid);
     }
 
-    setMessage(`Du har leid objektet i perioden ${startDate} til ${endDate}!`);
+    setRentalMessage(`Du har leid objektet i perioden ${startDate} til ${endDate}!`);
   } catch (error) {
     console.error("Error renting item:", error);
-    setMessage("Feil ved leie av objektet.");
+    setRentalMessage("Feil ved leie av objektet.");
   }
 };
+
+
+
+const handleAddressSelect = (latitude: number, longitude: number, address: string) => {
+  setSelectedAddress({ latitude, longitude, address });
+};
+const [route, setRoute] = useState<any>(null);
+
+const handleFindRoute = async () => {
+  if (!selectedAddress.latitude || !selectedAddress.longitude) {
+    setLocationMessage("Vennligst velg en gyldig adresse først.");
+    return;
+  }
+
+  if (!item) {
+    setLocationMessage("Objektdata er ikke lastet inn.");
+    return;
+  }
+
+  try {
+    const response = await fetch(
+      `https://api.mapbox.com/directions/v5/mapbox/driving/${selectedAddress.longitude},${selectedAddress.latitude};${item.longitude},${item.latitude}?geometries=geojson&access_token=${import.meta.env.VITE_MAPBOX_TOKEN}`
+    );
+
+    if (!response.ok) {
+      throw new Error("Kunne ikke finne rute.");
+    }
+
+    const data = await response.json();
+    const routeGeoJSON = {
+      type: "Feature",
+      properties: {},
+      geometry: data.routes[0]?.geometry || null,
+    };
+
+    setRoute(routeGeoJSON);
+
+    setLocationMessage(`📍 Viser rute fra ${selectedAddress.address} til ${item.itemname}`);
+  } catch (error) {
+    setLocationMessage("Det skjedde en feil ved henting av rute.");
+  }
+};
+
+
+const handleUseCurrentLocation = () => {
+  if (!navigator.geolocation) {
+    setLocationMessage("Nettleseren din støtter ikke geolokasjon.");
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    (position) => {
+      const lat = position.coords.latitude;
+      const lon = position.coords.longitude;
+      setSelectedAddress({
+        latitude: lat,
+        longitude: lon,
+        address: "Min nåværende posisjon",
+      });
+
+      setLocationMessage("📍 Bruker din nåværende posisjon.");
+    },
+    (error) => {
+      setLocationMessage("Kunne ikke hente din nåværende posisjon.");
+    }
+  );
+};
+
+  
+  
+
 
 
 
@@ -286,17 +391,7 @@ const handleSubRangeRent = async () => {
   }
 
 
-
-
-
-
-
-
-
-
   const isOwner = user?.userID === item.publishedby;
-  const hasActiveRental = rentalID !== null;
-  const isLoggedIn = user != null;
 
   return (
     <div className="item-detail-page">
@@ -396,8 +491,12 @@ const handleSubRangeRent = async () => {
             <>
               <h1 className="item-title">{item.itemname}</h1>
               <p className="item-price">kr {item.price}</p>
+              <p className="owner">
+              <strong>Utleier:</strong>{" "}
+                {ownerName || "Ukjent utleier"}
+                </p>
               <p className="availability">
-                Tilgjengelig: {item.available_from} - {item.available_to}
+              <strong>Tilgjengelig:</strong>{" "} {item.available_from} - {item.available_to}
               </p>
               <p className="category">
                 <strong>Kategori:</strong>{" "}
@@ -464,9 +563,9 @@ const handleSubRangeRent = async () => {
             </p>
           )}
 
-          {message && (
-            <p className="message" style={{ marginTop: "10px", color: "green" }}>
-              {message}
+          {rentalMessage && (
+            <p className="rental-message">
+              {rentalMessage}
             </p>
           )}
 
@@ -476,16 +575,52 @@ const handleSubRangeRent = async () => {
       </div>
 
 
-      {!isEditing && item.latitude && item.longitude && (
-        <div className="map-container">
-          <h3 className="map-title">Objektets plassering</h3>
-          <Map
-            latitude={item.latitude}
-            longitude={item.longitude}
-            markers={[{ latitude: item.latitude, longitude: item.longitude, title: item.itemname }]}
-          />
+      <div className="content-container">
+      <div className="map-section">
+      <Map
+        latitude={item.latitude}
+        longitude={item.longitude}
+        markers={[
+          {
+            latitude: item.latitude,
+            longitude: item.longitude,
+            title: item.itemname,
+            price: item.price !== undefined && item.price !== null ? item.price : 0
+          }
+        ]}
+        route={route}
+        startMarker={
+          selectedAddress.latitude && selectedAddress.longitude
+            ? { latitude: selectedAddress.latitude, longitude: selectedAddress.longitude, title: "Startadresse" }
+            : undefined
+        }
+      />
+
+
+
+
+      </div>
+
+      <div className="form-section">
+        <h3>Velg en adresse eller bruk din nåværende posisjon</h3>
+
+        <div className="address-container">
+          <AddressAutocomplete onSelect={handleAddressSelect} />
+          <button className="button" onClick={handleUseCurrentLocation}>
+            Bruk min posisjon 📍
+          </button>
+          <p>Valgt adresse: {selectedAddress.address || "Ingen valgt"}</p>
+          <button className="button" onClick={handleFindRoute}>
+            Finn korteste vei
+          </button>
         </div>
-      )}
+
+        {locationMessage && <p className="location-message">{locationMessage}</p>}
+      </div>
+    </div>
+
+
+
     </div>
   );
 };
