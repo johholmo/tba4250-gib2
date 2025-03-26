@@ -56,7 +56,7 @@ const NewObject = () => {
   useEffect(() => {
     const fetchCategories = async () => {
       try {
-        const response = await fetch('http://localhost:8080/api/categories');
+        const response = await fetch('/api/categories');
         if (!response.ok) {
           throw new Error('Failed to fetch categories');
         }
@@ -69,7 +69,7 @@ const NewObject = () => {
   
     const fetchConditions = async () => {
       try {
-        const response = await fetch('http://localhost:8080/api/conditions');
+        const response = await fetch('/api/conditions');
         if (!response.ok) {
           throw new Error('Failed to fetch conditions');
         }
@@ -156,7 +156,7 @@ const NewObject = () => {
     }
   
     try {
-      const response = await fetch('http://localhost:8080/api/items', {
+      const response = await fetch('/api/items', {
         method: 'POST',
         body: formDataToSend,
       });

@@ -6,7 +6,6 @@ import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import dayjs, { Dayjs } from "dayjs";
 import Map from "../../components/Map";
 import LocationPicker from "../../components/LocationPicker";
-import RouteFinder from "../../components/RouteFinder";
 import AddressAutocomplete from "../../components/AddressAutoComplete";
 
 import "./ItemDetails.css";
@@ -23,8 +22,8 @@ interface Item {
   available_from: string;
   available_to: string | null;
   username: string;
-  longitude: number;
-  latitude: number;
+  longitude: number | null;
+  latitude: number | null;
 }
 
 interface Category {
@@ -52,7 +51,6 @@ const ItemDetail = () => {
   const [categories, setCategories] = useState<Category[]>([]);
   const [conditions, setConditions] = useState<Condition[]>([]);
   const [ownerName, setOwnerName] = useState<string | null>(null);
-  const [userLocation, setUserLocation] = useState<[number, number] | null>(null);
 
 
   const [rentStart, setRentStart] = useState<Dayjs | null>(null);
@@ -64,11 +62,16 @@ const ItemDetail = () => {
   const [locationMessage, setLocationMessage] = useState<string | null>(null);
 
 
-  const [selectedAddress, setSelectedAddress] = useState({
-    latitude: null,
-    longitude: null,
-    address: "",
-  });
+  const [selectedAddress, setSelectedAddress] = useState<{
+      latitude: number | null;
+      longitude: number | null;
+      address: string;
+    }>({
+      latitude: null,
+      longitude: null,
+      address: "",
+    });
+    
 
 
   const [formData, setFormData] = useState({
@@ -92,8 +95,8 @@ const ItemDetail = () => {
   const fetchCategoriesAndConditions = async () => {
     try {
       const [catRes, condRes] = await Promise.all([
-        fetch("http://localhost:8080/api/categories"),
-        fetch("http://localhost:8080/api/conditions"),
+        fetch("/api/categories"),
+        fetch("/api/conditions"),
       ]);
 
       const [catData, condData] = await Promise.all([
@@ -110,7 +113,7 @@ const ItemDetail = () => {
 
   const fetchItemDetails = async () => {
     try {
-      const response = await fetch(`http://localhost:8080/api/items/${id}`);
+      const response = await fetch(`/api/items/${id}`);
       if (!response.ok) throw new Error("Could not fetch item details");
       const data = await response.json();
 
@@ -138,7 +141,7 @@ const ItemDetail = () => {
 
   const fetchOwnerName = async (ownerId: number) => {
     try {
-      const response = await fetch(`http://localhost:8080/api/users/${ownerId}`);
+      const response = await fetch(`/api/users/${ownerId}`);
       if (!response.ok) throw new Error("Could not fetch owner details");
 
       const ownerData: User = await response.json();
@@ -154,7 +157,7 @@ const ItemDetail = () => {
     if (!user) return;
   
     try {
-      const response = await fetch(`http://localhost:8080/api/rentals/${id}/${user.userID}`);
+      const response = await fetch(`/api/rentals/${id}/${user.userID}`);
       if (!response.ok) throw new Error("Kunne ikke hente leieinformasjon");
   
       const data = await response.json();
@@ -181,7 +184,7 @@ const ItemDetail = () => {
     try {
       console.log("📝 Sender oppdatering:", formData);
 
-      const response = await fetch(`http://localhost:8080/api/items/${id}`, {
+      const response = await fetch(`/api/items/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(formData),
@@ -200,7 +203,7 @@ const ItemDetail = () => {
 
   const handleDelete = async () => {
     try {
-      const response = await fetch(`http://localhost:8080/api/items/${id}`, {
+      const response = await fetch(`/api/items/${id}`, {
         method: "DELETE",
       });
       if (response.ok) {
@@ -218,44 +221,13 @@ const ItemDetail = () => {
     }
   };
 
-  const [rentalDates, setRentalDates] = useState({ startDate: "", endDate: "" });
 
-const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-  setRentalDates({ ...rentalDates, [e.target.name]: e.target.value });
-};
-
-const handleRent = async () => {
-  if (!user) return;
-  if (!rentalDates.startDate || !rentalDates.endDate) {
-    setRentalMessage("Vennligst velg en gyldig leieperiode.");
-    return;
-  }
-
-  try {
-    const response = await fetch(`http://localhost:8080/api/items/${id}/rentals`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ 
-        renterid: user.userID, 
-        startDate: rentalDates.startDate, 
-        endDate: rentalDates.endDate 
-      }),
-    });
-
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "Noe gikk galt!");
-
-    setRentalMessage("Leien er registrert!");
-    await fetchItemDetails(); 
-  } catch (error) {
-    console.error("Error renting item:", error);}
-};
 
 const handleCancelRent = async () => {
   if (!user || rentalID == null) return;
 
   try {
-    const response = await fetch(`http://localhost:8080/api/rentals/${rentalID}`, {
+    const response = await fetch(`/api/rentals/${rentalID}`, {
       method: "DELETE"
     });
     if (!response.ok) throw new Error("Failed to cancel");
@@ -284,7 +256,7 @@ const handleSubRangeRent = async () => {
   }
 
   try {
-    const response = await fetch(`http://localhost:8080/api/items/${id}/rentals`, {
+    const response = await fetch(`/api/items/${id}/rentals`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -373,9 +345,6 @@ const handleUseCurrentLocation = () => {
 
       setLocationMessage("📍 Bruker din nåværende posisjon.");
     },
-    (error) => {
-      setLocationMessage("Kunne ikke hente din nåværende posisjon.");
-    }
   );
 };
 
@@ -401,7 +370,7 @@ const handleUseCurrentLocation = () => {
         <div className="image-container">
           {item.imageurl && (
             <img
-              src={`http://localhost:8080${item.imageurl}`}
+              src={`${item.imageurl}`}
               alt={item.itemname}
               className="item-image"
               onError={(e) => (e.currentTarget.style.display = "none")}
@@ -582,8 +551,8 @@ const handleUseCurrentLocation = () => {
         longitude={item.longitude}
         markers={[
           {
-            latitude: item.latitude,
-            longitude: item.longitude,
+            latitude: item.latitude ?? 0,
+            longitude: item.longitude ?? 0,
             title: item.itemname,
             price: item.price !== undefined && item.price !== null ? item.price : 0
           }

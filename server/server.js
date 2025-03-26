@@ -507,7 +507,7 @@ app.post('/api/register', async (req, res) => {
     const { username, email, password } = req.body;
     console.log("📝 Received data:", req.body); // Debug log
 
-    const userExists = await pool.query('SELECT * FROM Users WHERE email = $1', [email]);
+    const userExists = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
     if (userExists.rowCount > 0) {
       console.log("⚠️ Email already exists");
       return res.status(400).json({ error: "E-post er allerede registrert." });
@@ -517,7 +517,7 @@ app.post('/api/register', async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const newUser = await pool.query(
-      `INSERT INTO Users (username, email, password) 
+      `INSERT INTO users (username, email, password) 
        VALUES ($1, $2, $3) RETURNING userID, username, email`,
       [username, email, hashedPassword]
     );
@@ -609,14 +609,15 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 
 // ✅ Serve Frontend (AFTER API ROUTES)
-app.use(express.static(path.join(__dirname, '../client/dist')));
+app.use(express.static('/var/www/html'));
 
 app.get('*', (req, res) => {
-  res.sendFile(path.join(__dirname, '../client/dist/index.html'));
+  res.sendFile(path.join('/var/www/html', 'index.html'));
 });
 
 
+
 // ✅ Start Server
-app.listen(port, () => {
-  console.log(`Server running on http://localhost:${port}`);
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Server running on http://0.0.0.0:${PORT}`);
 });

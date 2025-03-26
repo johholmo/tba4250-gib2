@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { DatePicker, LocalizationProvider } from "@mui/x-date-pickers";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import TextField from "@mui/material/TextField";
-import dayjs, { Dayjs } from "dayjs";
+import { Dayjs } from "dayjs";
 import "dayjs/locale/nb";
 import ProductCard from "../../components/Productcard";
 import {
@@ -43,7 +43,7 @@ const Home = () => {
   useEffect(() => {
     const fetchItems = async () => {
       try {
-        const response = await fetch("http://localhost:8080/api/items");
+        const response = await fetch("/api/items");
         if (!response.ok) throw new Error("Kunne ikke hente objekter");
         const data = await response.json();
         setItems(data);
@@ -54,7 +54,7 @@ const Home = () => {
 
     const fetchCategories = async () => {
       try {
-        const response = await fetch("http://localhost:8080/api/categories");
+        const response = await fetch("/api/categories");
         if (!response.ok) throw new Error("Kunne ikke hente kategorier");
         const data = await response.json();
         setCategories(data);
@@ -80,7 +80,7 @@ const Home = () => {
       ...(end && { endDate: end }),
     });
     try {
-      const response = await fetch(`http://localhost:8080/api/items/search?${queryParams}`);
+      const response = await fetch(`/api/items/search?${queryParams}`);
       if (!response.ok) throw new Error("Kunne ikke hente søkte objekter");
       const data = await response.json();
       setItems(data); 
@@ -95,7 +95,7 @@ const Home = () => {
     setSelectedCategory(null);
   
     try {
-      const response = await fetch("http://localhost:8080/api/items");
+      const response = await fetch("/api/items");
       if (!response.ok) throw new Error("Kunne ikke hente objekter");
       const data = await response.json();
       setItems(data);

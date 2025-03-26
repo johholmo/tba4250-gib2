@@ -54,7 +54,7 @@ export default function ProductCard({
         {imageurl && (
           <Box sx={{ width: 120, height: 120, flexShrink: 0 }}>
             <img
-              src={`http://localhost:8080${imageurl}`}
+              src={`${imageurl}`}
               alt={title}
               style={{
                 width: "100%",

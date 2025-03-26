@@ -5,14 +5,14 @@ import "mapbox-gl/dist/mapbox-gl.css";
 mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_TOKEN;
 
 interface MapProps {
-  latitude: number;
-  longitude: number;
+  latitude: number | null;
+  longitude: number | null;
   markers?: { latitude: number; longitude: number; title?: string; price?: number }[];
   route?: any; // Route GeoJSON
   startMarker?: { latitude: number; longitude: number; title?: string };
 }
 
-const Map = ({ latitude, longitude, markers = [], route, startMarker }: MapProps) => {
+const Map = ({ latitude, longitude, markers = [], route }: MapProps) => {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
@@ -23,7 +23,7 @@ const Map = ({ latitude, longitude, markers = [], route, startMarker }: MapProps
     const map = new mapboxgl.Map({
       container: mapContainerRef.current,
       style: "mapbox://styles/mapbox/streets-v12",
-      center: [longitude, latitude],
+      center: [longitude ?? 0, latitude ?? 0],
       zoom: 12,
     });
 

@@ -24,11 +24,11 @@ const MyProfile = () => {
   
     const fetchUserItems = async () => {
       try {
-        const publishedResponse = await fetch(`http://localhost:8080/api/items/published/${user.userID}`);
+        const publishedResponse = await fetch(`/api/items/published/${user.userID}`);
         const publishedData = await publishedResponse.json();
         setPublishedItems(publishedData);
   
-        const rentalsResponse = await fetch(`http://localhost:8080/api/rentals?userID=${user.userID}`);
+        const rentalsResponse = await fetch(`/api/rentals?userID=${user.userID}`);
         const rentalsData = await rentalsResponse.json();
   
         setRentedItems(rentalsData);

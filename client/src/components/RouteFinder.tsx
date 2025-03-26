@@ -20,7 +20,7 @@ const RouteFinder = ({ onRouteFound }: RouteFinderProps) => {
 
     try {
       const response = await fetch(
-        `http://localhost:8080/api/geocode?address=${encodeURIComponent(inputLocation)}`
+        `/api/geocode?address=${encodeURIComponent(inputLocation)}`
       );
       const data = await response.json();
 
