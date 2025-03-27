@@ -43,7 +43,7 @@ const Home = () => {
   useEffect(() => {
     const fetchItems = async () => {
       try {
-        const response = await fetch("http://tba4250s05.it.ntnu.no:8080/api/items");
+        const response = await fetch("/api/items");
         if (!response.ok) throw new Error("Kunne ikke hente objekter");
         const data = await response.json();
         setItems(data);
@@ -54,7 +54,7 @@ const Home = () => {
 
     const fetchCategories = async () => {
       try {
-        const response = await fetch("http://tba4250s05.it.ntnu.no:8080/api/categories");
+        const response = await fetch("/api/categories");
         if (!response.ok) throw new Error("Kunne ikke hente kategorier");
         const data = await response.json();
         setCategories(data);
@@ -80,7 +80,7 @@ const Home = () => {
       ...(end && { endDate: end }),
     });
     try {
-      const response = await fetch(`http://tba4250s05.it.ntnu.no:8080/api/items/search?${queryParams}`);
+      const response = await fetch(`/api/items/search?${queryParams}`);
       if (!response.ok) throw new Error("Kunne ikke hente søkte objekter");
       const data = await response.json();
       setItems(data); 
@@ -95,7 +95,7 @@ const Home = () => {
     setSelectedCategory(null);
   
     try {
-      const response = await fetch("http://tba4250s05.it.ntnu.no:8080/api/items");
+      const response = await fetch("/api/items");
       if (!response.ok) throw new Error("Kunne ikke hente objekter");
       const data = await response.json();
       setItems(data);
