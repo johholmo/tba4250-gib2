@@ -8,7 +8,7 @@ const { Pool } = require('pg');
 dotenv.config();
 
 const app = express();
-const PORT = process.env.S_PORT || 3001; // Changed port to avoid conflict
+const S_PORT = process.env.S_PORT || 3001; // Changed port to avoid conflict
 
 
 
