@@ -17,7 +17,7 @@ function Navbar() {
     <AppBar 
       position="fixed" 
       sx={{ 
-          backgroundColor: 'gray',  /* 82ac85 */
+          backgroundColor: '#82ac85', 
           boxShadow: 'none', 
           paddingY: 0.5,
           zIndex: 1200
