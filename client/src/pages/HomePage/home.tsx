@@ -95,7 +95,7 @@ const Home = () => {
     setSelectedCategory(null);
   
     try {
-      const response = await fetch("/api/items");
+      const response = await fetch("/http://127.0.0.1:3000/api/items");
       if (!response.ok) throw new Error("Kunne ikke hente objekter");
       const data = await response.json();
       setItems(data);

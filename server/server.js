@@ -619,5 +619,5 @@ app.get('*', (req, res) => {
 
 // ✅ Start Server
 app.listen(S_PORT, '127.0.0.1', () => {
-  console.log(`Server running on http://127.0.0.1:${S_PORT}`);
+  console.log(`Server running on http://127.0.0.1:${S_PORT}`); /* Endre tilbake til '0.0.0.0 hvis det ikke fungerer'*/
 });
