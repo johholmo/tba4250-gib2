@@ -14,7 +14,7 @@ import ItemDetails from "./pages/ItemDetailsPage/itemDetails";
 function App() {
   return (
     <AuthProvider>
-    <Router>
+    <Router basename={import.meta.env.BASE_URL}>
       {/* Sikrer at footeren alltid er nederst */}
       <Box display="flex" flexDirection="column" minHeight="100vh">
         <Navbar />

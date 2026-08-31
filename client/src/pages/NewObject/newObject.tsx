@@ -4,7 +4,7 @@ import { useContext } from 'react';
 import { AuthContext } from '../../AuthContext'; // Import authentication context
 import { Upload, X } from 'lucide-react';
 import LocationPicker from "../../components/LocationPicker";
-import './NewObject.css';
+import './newObject.css';
 
 interface Category {
   categoryid: number;

@@ -8,7 +8,7 @@ import Map from "../../components/Map";
 import LocationPicker from "../../components/LocationPicker";
 import AddressAutocomplete from "../../components/AddressAutoComplete";
 
-import "./ItemDetails.css";
+import "./itemDetails.css";
 
 interface Item {
   itemid: number;
